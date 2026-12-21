@@ -76,7 +76,11 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun refreshLibrary() {\n        viewModelScope.launch { _tracks.value = audioRepository.loadTracks() }\n    }\n\n    fun isEn() = _ui.value.language == AppLanguage.EN
+    fun refreshLibrary() {
+        viewModelScope.launch { _tracks.value = audioRepository.loadTracks() }
+    }
+
+    fun isEn() = _ui.value.language == AppLanguage.EN
 
     fun setLanguage(lang: AppLanguage) {
         _ui.update { it.copy(language = lang) }
@@ -154,7 +158,9 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun playPlaylist(playlist: Playlist) {
         val liked = playerState.value.liked
-        val allTracks = _tracks.value\n        val tracks = if (playlist.trackIds == null) allTracks.filter { it.id in liked }\n            else playlist.trackIds.mapNotNull { allTracks.getOrNull(it) }
+        val allTracks = _tracks.value
+        val tracks = if (playlist.trackIds == null) allTracks.filter { it.id in liked }
+            else playlist.trackIds.mapNotNull { allTracks.getOrNull(it) }
         if (tracks.isEmpty()) {
             showToast(if (isEn()) "You haven't liked any songs yet" else "هنوز آهنگی لایک نکرده‌ای")
             return
