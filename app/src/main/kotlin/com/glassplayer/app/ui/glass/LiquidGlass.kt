@@ -296,8 +296,15 @@ fun Modifier.liquidGlass(
                 shader.setFloatUniform("rpx", cornerRadius.toPx())
                 shader.setFloatUniform("tp", type)
                 shader.setFloatUniform("tint", 1f, 1f, 1f)
-                shader.setFloatUniform("tilt", 0f, 0f)
-                shader.setFloatUniform("hover", if (selected) 0.65f else 0.15f)
+                shader.setFloatUniform("tilt", tiltX, tiltY)
+                shader.setFloatUniform("hover", maxOf(hoverValue, if (selected) 0.45f else 0f))
+                shader.setFloatUniform("time", SystemClock.uptimeMillis() / 1000f)
+                shader.setFloatUniform("press", pressValue)
+                shader.setFloatUniform("liquidMotion", if (type > 0.5f) 0.58f else 0f)
+                shader.setFloatUniform("radiusMode", 0.35f)
+                shader.setFloatUniform("quality", 0f)
+                shader.setFloatUniform("pointer", pointer.x, pointer.y)
+                shader.setFloatUniform("ripple", pointer.x, pointer.y, rippleRadius.value, rippleStrength.value)
                 shader.setFloatUniform(
                     "ld",
                     kotlin.math.cos(az) * kotlin.math.cos(el),
