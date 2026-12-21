@@ -171,7 +171,8 @@ fun HomeScreen(
                         hue2 = t.hue2,
                         optics = optics,
                         isDark = isDark,
-                        onClick = { onPlayTrack(t.id) }
+                        onClick = { onPlayTrack(t.id) },
+                        artworkUri = t.artworkUri
                     )
                 }
             }
