@@ -1,0 +1,206 @@
+package com.glassplayer.app.ui.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.glassplayer.app.data.AppLanguage
+import com.glassplayer.app.data.GlassOptics
+import com.glassplayer.app.ui.Strings
+import com.glassplayer.app.ui.components.Chip
+import com.glassplayer.app.ui.components.GlassIconButton
+import com.glassplayer.app.ui.glass.liquidGlass
+
+@Composable
+fun SettingsScreen(
+    language: AppLanguage,
+    isDark: Boolean,
+    accentHue: Float,
+    optics: GlassOptics,
+    onBack: () -> Unit,
+    onLanguage: (AppLanguage) -> Unit,
+    onDark: (Boolean) -> Unit,
+    onAccent: (Float) -> Unit,
+    onOptics: (GlassOptics) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val hues = listOf(265f, 200f, 330f, 25f, 150f)
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp)
+            .padding(top = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            GlassIconButton(
+                icon = Icons.AutoMirrored.Filled.ArrowBack,
+                onClick = onBack,
+                optics = optics,
+                isDark = isDark
+            )
+            Text(
+                Strings.t(language, "settings"),
+                color = Color.White,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 21.sp,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(horizontal = 8.dp)
+            )
+            Spacer(Modifier.size(46.dp))
+        }
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .liquidGlass(optics, 28.dp, isDark)
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Dark / Light
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(Strings.t(language, "mode"), color = Color.White.copy(0.7f), fontSize = 14.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    GlassIconButton(
+                        icon = Icons.Filled.DarkMode,
+                        onClick = { onDark(true) },
+                        optics = optics,
+                        isDark = isDark,
+                        selected = isDark,
+                        size = 44.dp
+                    )
+                    GlassIconButton(
+                        icon = Icons.Filled.LightMode,
+                        onClick = { onDark(false) },
+                        optics = optics,
+                        isDark = isDark,
+                        selected = !isDark,
+                        size = 44.dp
+                    )
+                }
+            }
+
+            // Language
+            Text(Strings.t(language, "lang"), color = Color.White.copy(0.7f), fontSize = 14.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Chip("فارسی", language == AppLanguage.FA, optics, isDark) {
+                    onLanguage(AppLanguage.FA)
+                }
+                Chip("English", language == AppLanguage.EN, optics, isDark) {
+                    onLanguage(AppLanguage.EN)
+                }
+            }
+
+            // Accent
+            Text(Strings.t(language, "theme"), color = Color.White.copy(0.7f), fontSize = 14.sp)
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                hues.forEach { h ->
+                    Box(
+                        modifier = Modifier
+                            .padding(6.dp)
+                            .size(44.dp)
+                            .liquidGlass(optics, 22.dp, isDark)
+                            .clickable { onAccent(h) },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Box(
+                            Modifier
+                                .size(16.dp)
+                                .clip(CircleShape)
+                                .background(Color.hsl(h % 360f, 0.9f, 0.55f))
+                        )
+                    }
+                }
+            }
+
+            // Optics sliders
+            OpticSlider(
+                label = Strings.t(language, "ior"),
+                value = optics.ior,
+                range = 1.1f..2.4f,
+                isDark = isDark
+            ) { onOptics(optics.copy(ior = it)) }
+
+            OpticSlider(
+                label = Strings.t(language, "thk"),
+                value = optics.thickness,
+                range = 4f..40f,
+                isDark = isDark
+            ) { onOptics(optics.copy(thickness = it)) }
+
+            OpticSlider(
+                label = Strings.t(language, "dsp"),
+                value = optics.dispersion,
+                range = 0f..1.5f,
+                isDark = isDark
+            ) { onOptics(optics.copy(dispersion = it)) }
+
+            Text(
+                Strings.t(language, "note"),
+                color = Color.White.copy(0.5f),
+                fontSize = 12.sp
+            )
+        }
+    }
+}
+
+@Composable
+private fun OpticSlider(
+    label: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    isDark: Boolean,
+    onChange: (Float) -> Unit
+) {
+    Column {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(label, color = Color.White.copy(0.7f), fontSize = 14.sp)
+            Text(
+                "%.2f".format(value),
+                color = Color.White,
+                fontSize = 14.sp
+            )
+        }
+        Slider(
+            value = value,
+            onValueChange = onChange,
+            valueRange = range,
+            colors = SliderDefaults.colors(
+                thumbColor = Color.White,
+                activeTrackColor = Color.White,
+                inactiveTrackColor = Color.White.copy(0.25f)
+            )
+        )
+    }
+}

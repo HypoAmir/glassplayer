@@ -1,0 +1,320 @@
+package com.glassplayer.app.ui.glass
+
+import android.graphics.BitmapShader
+import android.graphics.RuntimeShader
+import android.graphics.Shader
+import android.os.Build
+import androidx.annotation.RequiresApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.glassplayer.app.data.GlassOptics
+
+@RequiresApi(Build.VERSION_CODES.TIRAMISU)
+private val LiquidGlassAGSL = """
+uniform shader bg;
+uniform float2 resolution;
+uniform float2 screenSize;
+uniform float4 r;
+uniform float ior;
+uniform float thk;
+uniform float bev;
+uniform float dsp;
+uniform float frs;
+uniform float cst;
+uniform float zoom;
+uniform float td;
+uniform float spc;
+uniform float fres;
+uniform float lm;
+uniform float lightM;
+uniform float eb;
+uniform float mr;
+uniform float va;
+uniform float cv;
+uniform float rpx;
+uniform float tp;
+uniform float3 tint;
+uniform float3 ld;
+
+float smax(float a, float b, float k) {
+    float h = max(k - abs(a - b), 0.0) / max(k, 0.0005);
+    return max(a, b) + h * h * k * 0.25;
+}
+float sd(float2 p, float2 b, float rd) {
+    float2 q = abs(p) - b + rd;
+    return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - rd;
+}
+float sdS(float2 p, float2 b, float rd, float k) {
+    float2 q = abs(p) - b + rd;
+    return min(smax(q.x, q.y, k), 0.0) + length(max(q, 0.0)) - rd;
+}
+half3 samp(float2 uv, float b) {
+    float2 u = clamp(uv, 0.002, 0.998);
+    float2 px = u * screenSize;
+    if (b < 0.0005) return bg.eval(px).rgb;
+    float o = b * 0.78 * min(screenSize.x, screenSize.y);
+    half3 c = bg.eval(clamp(px + float2(o, o), float2(0.0), screenSize)).rgb * 0.25;
+    c += bg.eval(clamp(px + float2(-o, o), float2(0.0), screenSize)).rgb * 0.25;
+    c += bg.eval(clamp(px + float2(o, -o), float2(0.0), screenSize)).rgb * 0.25;
+    c += bg.eval(clamp(px + float2(-o, -o), float2(0.0), screenSize)).rgb * 0.25;
+    return c;
+}
+half3 sampD(float2 uv, float b) {
+    float2 u = clamp(uv, 0.002, 0.998);
+    float2 px = u * screenSize;
+    if (b < 0.0005) return bg.eval(px).rgb;
+    float o = b * 0.85 * min(screenSize.x, screenSize.y);
+    half3 c = bg.eval(clamp(px + float2(0.0, o), float2(0.0), screenSize)).rgb;
+    c += bg.eval(clamp(px + float2(o * 0.866, -o * 0.5), float2(0.0), screenSize)).rgb;
+    c += bg.eval(clamp(px + float2(-o * 0.866, -o * 0.5), float2(0.0), screenSize)).rgb;
+    return c * 0.3333333;
+}
+
+half4 main(float2 fragCoord) {
+    float2 sz = resolution;
+    float a = sz.x / max(sz.y, 1.0);
+    float2 v = fragCoord / sz;
+    float2 p = (v - 0.5) * float2(a, 1.0);
+    float2 h = float2(a * 0.5, 0.5);
+    float rd = min(0.46, a * 0.46);
+    if (rpx > 0.5) rd = min(rd, rpx / max(sz.y, 1.0));
+
+    float isD = (tp > 0.5 && tp < 1.5) ? 1.0 : 0.0;
+    float ins = isD > 0.5 ? mix(0.01, 0.03, clamp(lm * 0.45, 0.0, 1.0)) : 0.01;
+    float2 hb = h - ins;
+
+    float d = sd(p, hb, rd);
+    float al = 1.0 - smoothstep(-0.009, 0.009, d);
+    if (al <= 0.001) return half4(0.0);
+
+    float minD = min(sz.x, sz.y);
+    float bw = mix(5.0, min(26.0, minD * 0.44), bev) / max(sz.y, 1.0);
+    float ed = clamp(-d / max(bw, 0.02), 0.0, 1.0);
+
+    float2 bu = r.xy + v * r.zw;
+    float br = frs * 0.013;
+    float thS = thk / 16.0;
+
+    if (ed >= 0.995 && isD < 0.5) {
+        half3 col = samp(bu, br);
+        float op = 0.18 * td;
+        if (op > 0.001) col = col * half3(exp(-(1.0 - tint) * op * 2.8)) + half3(tint) * (op * 0.22);
+        if (va > 0.001) {
+            half3 veil = lightM > 0.5 ? mix(half3(0.96), half3(tint), 0.14)
+                                      : mix(half3(0.04, 0.04, 0.06), half3(tint), 0.12);
+            col = mix(col, veil, va);
+        }
+        return half4(clamp(col, 0.0, 1.0) * al, al);
+    }
+
+    float sk = max(rd * 0.720, bw * 0.9);
+    float e = 0.004;
+    float d0 = sdS(p, hb, rd, sk);
+    float2 g = float2(
+        sdS(p + float2(e, 0.0), hb, rd, sk) - d0,
+        sdS(p + float2(0.0, e), hb, rd, sk) - d0
+    );
+    float gl2 = length(g);
+    g = gl2 > 0.0001 ? (g / gl2) : float2(0.0);
+    g *= cv;
+
+    float sl = pow(1.0 - ed, 1.2) * (1.0 - smoothstep(0.65, 1.0, ed)) * 0.94;
+    float3 N = normalize(float3(g * sl, sqrt(max(0.08, 1.0 - sl * sl))));
+    float3 V = float3(0.0, 0.0, 1.0);
+
+    bu -= (v - 0.5) * r.zw * (clamp((zoom - 1.0) * 0.24, 0.0, 0.16) * (1.0 - ed * 0.35));
+
+    half3 col;
+    float dp = dsp * 0.055;
+    float rs = 0.068 * thS;
+    float eta = 1.0 / max(1.01, ior);
+    float3 Rdir = refract(-V, N, eta);
+    float2 refrXY = Rdir.xy * rs;
+
+    if (dp < 0.001 || (ed > 0.82 && isD < 0.5)) {
+        col = samp(bu + refrXY, br);
+    } else {
+        float etaR = 1.0 / max(1.01, ior - dp);
+        float etaB = 1.0 / max(1.01, ior + dp);
+        float3 RR = refract(-V, N, etaR);
+        float3 RB = refract(-V, N, etaB);
+        col.r = sampD(bu + RR.xy * rs, br).r;
+        col.g = sampD(bu + refrXY, br).g;
+        col.b = sampD(bu + RB.xy * rs, br).b;
+    }
+
+    float op = mix(0.18, 1.0, pow(1.0 - ed, 1.45)) * td;
+    if (op > 0.001) col = col * half3(exp(-(1.0 - tint) * op * 2.8)) + half3(tint) * (op * 0.22);
+    if (va > 0.001) col = mix(col, mix(half3(0.04, 0.04, 0.06), half3(tint), 0.12), va);
+
+    float3 L = normalize(ld);
+    float3 H = normalize(L + V);
+    float es = max(spc, mr * 0.55);
+    float ef = max(fres, mr);
+    float rm = smoothstep(0.09, 0.0, abs(ed - 0.045));
+    col += half3(pow(max(dot(N, H), 0.0), 64.0) * 1.05 * es);
+    col += half3(pow(1.0 - max(dot(N, V), 0.0), 3.0) * ef * 0.52);
+    col += half3(rm * max(eb, mr) * 0.5);
+    col += half3(pow(max(dot(N, normalize(float3(-L.xy, 0.45))), 0.0), 6.0)
+        * (1.0 - ed) * 0.28 * cst * (isD > 0.5 ? 1.0 : 0.4));
+
+    return half4(clamp(col, 0.0, 1.0) * al, al * mix(0.78, 0.92, ed));
+}
+""".trimIndent()
+
+/**
+ * Liquid glass that samples the real backdrop (CompositionLocal).
+ * Tracks on-screen position for correct UV mapping like the web `r` uniform.
+ */
+fun Modifier.liquidGlass(
+    optics: GlassOptics = GlassOptics(),
+    cornerRadius: Dp = 22.dp,
+    isDark: Boolean = true,
+    enabled: Boolean = true,
+    selected: Boolean = false,
+    type: Float = 0f,
+    veil: Float = 0.3f,
+    hue1: Float = 265f,
+    hue2: Float = 330f,
+): Modifier = composed {
+    val backdrop = LocalBackdrop.current
+    if (!enabled || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || backdrop == null) {
+        return@composed this
+            .clip(RoundedCornerShape(cornerRadius))
+            .background(
+                if (isDark) Color.White.copy(alpha = 0.12f)
+                else Color.White.copy(alpha = 0.55f)
+            )
+            .border(
+                width = 1.dp,
+                color = if (isDark) Color.White.copy(alpha = 0.28f)
+                else Color.White.copy(alpha = 0.75f),
+                shape = RoundedCornerShape(cornerRadius)
+            )
+    }
+
+    val shader = remember { RuntimeShader(LiquidGlassAGSL) }
+    val az = 300f * Math.PI.toFloat() / 180f
+    val el = 35f * Math.PI.toFloat() / 180f
+    val posState = remember { floatArrayOf(0f, 0f) }
+    val version = backdrop.version
+    val bmp = backdrop.bitmap
+    val sw = backdrop.screenWidthPx
+    val sh = backdrop.screenHeightPx
+
+    this
+        .onGloballyPositioned { coords ->
+            val p = coords.positionInRoot()
+            posState[0] = p.x
+            posState[1] = p.y
+        }
+        .clip(RoundedCornerShape(cornerRadius))
+        .drawWithCache {
+            val brush = ShaderBrush(shader)
+            onDrawBehind {
+                if (bmp != null && !bmp.isRecycled && sw > 1f && sh > 1f) {
+                    val bs = BitmapShader(bmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
+                    val matrix = android.graphics.Matrix()
+                    matrix.setScale(bmp.width / sw, bmp.height / sh)
+                    bs.setLocalMatrix(matrix)
+                    shader.setInputShader("bg", bs)
+                }
+                val left = posState[0]
+                val top = posState[1]
+                shader.setFloatUniform("resolution", size.width, size.height)
+                shader.setFloatUniform("screenSize", sw, sh)
+                shader.setFloatUniform(
+                    "r",
+                    left / sw,
+                    top / sh,
+                    size.width / sw,
+                    size.height / sh
+                )
+                shader.setFloatUniform("ior", optics.ior)
+                shader.setFloatUniform("thk", optics.thickness)
+                shader.setFloatUniform("bev", 0.85f)
+                shader.setFloatUniform("dsp", optics.dispersion)
+                shader.setFloatUniform("frs", 0.1f)
+                shader.setFloatUniform("cst", 1f)
+                shader.setFloatUniform("zoom", if (selected) 1f else 1.08f)
+                shader.setFloatUniform("td", 0.05f)
+                shader.setFloatUniform("spc", 0.6f)
+                shader.setFloatUniform("fres", 0.5f)
+                shader.setFloatUniform("lm", 0.45f)
+                shader.setFloatUniform("lightM", if (isDark) 0f else 1f)
+                shader.setFloatUniform("eb", 0.38f)
+                shader.setFloatUniform("mr", if (selected) 0.5f else 0f)
+                shader.setFloatUniform("va", veil * 0.5f)
+                shader.setFloatUniform("cv", if (selected) -1f else 1f)
+                shader.setFloatUniform("rpx", cornerRadius.toPx())
+                shader.setFloatUniform("tp", type)
+                shader.setFloatUniform("tint", 1f, 1f, 1f)
+                shader.setFloatUniform(
+                    "ld",
+                    kotlin.math.cos(az) * kotlin.math.cos(el),
+                    kotlin.math.sin(az) * kotlin.math.cos(el),
+                    kotlin.math.sin(el)
+                )
+                @Suppress("UNUSED_EXPRESSION")
+                version
+                drawRect(brush = brush)
+            }
+        }
+}
+
+fun Modifier.simpleGlass(
+    isDark: Boolean = true,
+    cornerRadius: Dp = 22.dp,
+    alpha: Float = 0.18f
+): Modifier = this
+    .clip(RoundedCornerShape(cornerRadius))
+    .background(
+        if (isDark) Color.White.copy(alpha = alpha)
+        else Color.White.copy(alpha = 0.5f)
+    )
+    .border(
+        width = 1.dp,
+        brush = Brush.linearGradient(
+            colors = listOf(
+                Color.White.copy(alpha = if (isDark) 0.35f else 0.7f),
+                Color.White.copy(alpha = if (isDark) 0.08f else 0.25f)
+            )
+        ),
+        shape = RoundedCornerShape(cornerRadius)
+    )
+
+fun coverBrush(hue1: Float, hue2: Float): Brush {
+    return Brush.linearGradient(
+        colors = listOf(
+            Color.hsl(hue1 % 360f, 0.85f, 0.55f),
+            Color.hsl(hue2 % 360f, 0.80f, 0.38f)
+        )
+    )
+}
+
+fun vinylBrush(hue1: Float, hue2: Float): Brush {
+    return Brush.radialGradient(
+        colors = listOf(
+            Color(0xFF080A1C).copy(alpha = 0.92f),
+            Color.White.copy(alpha = 0.4f),
+            Color.Transparent,
+            Color.hsl(hue1 % 360f, 0.85f, 0.55f),
+            Color.hsl(hue2 % 360f, 0.80f, 0.38f)
+        )
+    )
+}

@@ -1,0 +1,174 @@
+package com.glassplayer.app.ui.search
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.glassplayer.app.data.AppLanguage
+import com.glassplayer.app.data.GlassOptics
+import com.glassplayer.app.data.SampleData
+import com.glassplayer.app.data.Track
+import com.glassplayer.app.ui.Strings
+import com.glassplayer.app.ui.components.CoverArt
+import com.glassplayer.app.ui.components.TrackRow
+import com.glassplayer.app.ui.glass.coverBrush
+import com.glassplayer.app.ui.glass.liquidGlass
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
+
+@Composable
+fun SearchScreen(
+    language: AppLanguage,
+    isDark: Boolean,
+    optics: GlassOptics,
+    query: String,
+    results: List<Track>,
+    currentTrackId: Int?,
+    onQueryChange: (String) -> Unit,
+    onClear: () -> Unit,
+    onTrackClick: (Track, List<Track>) -> Unit,
+    onCategory: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val isEn = language == AppLanguage.EN
+
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 16.dp)
+            .padding(top = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text(
+            Strings.t(language, "search"),
+            color = Color.White,
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 24.sp
+        )
+
+        // Search field
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(56.dp)
+                .liquidGlass(optics, 22.dp, isDark)
+                .padding(horizontal = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Icon(Icons.Filled.Search, null, tint = Color.White, modifier = Modifier.size(22.dp))
+            BasicTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                textStyle = TextStyle(color = Color.White, fontSize = 15.sp),
+                cursorBrush = SolidColor(Color.White),
+                decorationBox = { inner ->
+                    if (query.isEmpty()) {
+                        Text(
+                            Strings.t(language, "searchPh"),
+                            color = Color.White.copy(alpha = 0.55f),
+                            fontSize = 15.sp
+                        )
+                    }
+                    inner()
+                }
+            )
+            if (query.isNotEmpty()) {
+                Icon(
+                    Icons.Filled.Close,
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier
+                        .size(22.dp)
+                        .clickable(onClick = onClear)
+                )
+            }
+        }
+
+        if (query.isEmpty()) {
+            // Categories grid
+            val cats = SampleData.categories
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                cats.chunked(2).forEach { row ->
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        row.forEach { cat ->
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(96.dp)
+                                    .liquidGlass(optics, 22.dp, isDark)
+                                    .clickable { onCategory(cat.id) }
+                                    .padding(18.dp)
+                            ) {
+                                Text(
+                                    cat.name(isEn),
+                                    color = Color.White,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 16.sp
+                                )
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .offset(x = 8.dp, y = 14.dp)
+                                        .size(62.dp)
+                                        .clip(RoundedCornerShape(16.dp))
+                                        .background(coverBrush(cat.hue, cat.hue + 60f))
+                                )
+                            }
+                        }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        } else {
+            if (results.isEmpty()) {
+                Text(
+                    Strings.t(language, "noResults"),
+                    color = Color.White.copy(alpha = 0.55f),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(40.dp),
+                    textAlign = TextAlign.Center
+                )
+            } else {
+                LazyColumn(
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    contentPadding = PaddingValues(bottom = 20.dp)
+                ) {
+                    itemsIndexed(results) { _, track ->
+                        TrackRow(
+                            track = track,
+                            isEn = isEn,
+                            isSelected = track.id == currentTrackId,
+                            isDark = isDark,
+                            optics = optics,
+                            onClick = { onTrackClick(track, results) }
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
