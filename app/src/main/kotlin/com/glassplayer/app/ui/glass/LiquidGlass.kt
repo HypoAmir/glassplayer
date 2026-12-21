@@ -296,6 +296,8 @@ fun Modifier.liquidGlass(
                 shader.setFloatUniform("rpx", cornerRadius.toPx())
                 shader.setFloatUniform("tp", type)
                 shader.setFloatUniform("tint", 1f, 1f, 1f)
+                shader.setFloatUniform("tilt", 0f, 0f)
+                shader.setFloatUniform("hover", if (selected) 0.65f else 0.15f)
                 shader.setFloatUniform(
                     "ld",
                     kotlin.math.cos(az) * kotlin.math.cos(el),
