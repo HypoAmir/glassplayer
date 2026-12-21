@@ -71,17 +71,10 @@ import com.glassplayer.app.ui.search.SearchScreen
 import com.glassplayer.app.ui.settings.SettingsScreen
 
 @Composable
-fun GlassPlayerApp(
-    hasAudioPermission: Boolean,
-    onRequestAudioPermission: () -> Unit,
-    vm: AppViewModel = viewModel()
-) {
+fun GlassPlayerApp(vm: AppViewModel = viewModel()) {
     val ui by vm.ui.collectAsState()
     val player by vm.playerState.collectAsState()
     val tracks by vm.tracks.collectAsState()
-    LaunchedEffect(hasAudioPermission) {
-        if (hasAudioPermission) vm.refreshLibrary()
-    }
     val isEn = ui.language == AppLanguage.EN
     val backdrop = rememberBackdropStore()
     val artworkColors = rememberArtworkColors(
@@ -221,8 +214,6 @@ fun GlassPlayerApp(
                             filter = ui.filterHome,
                             player = player,
                             tracks = tracks,
-                            hasAudioPermission = hasAudioPermission,
-                            onRequestAudioPermission = onRequestAudioPermission,
                             onFilter = vm::setHomeFilter,
                             onOpenSettings = vm::openSettings,
                             onOpenPlaylist = vm::openPlaylist,
