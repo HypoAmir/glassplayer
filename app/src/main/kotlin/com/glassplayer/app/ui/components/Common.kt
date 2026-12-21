@@ -15,6 +15,13 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.foundation.Image
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,6 +43,9 @@ import com.glassplayer.app.ui.Strings
 import com.glassplayer.app.ui.glass.coverBrush
 import com.glassplayer.app.ui.glass.liquidGlass
 import com.glassplayer.app.data.AppLanguage
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 
 @Composable
 fun CoverArt(
@@ -43,14 +53,34 @@ fun CoverArt(
     hue2: Float,
     size: androidx.compose.ui.unit.Dp,
     modifier: Modifier = Modifier,
-    rounded: androidx.compose.ui.unit.Dp = 12.dp
+    rounded: androidx.compose.ui.unit.Dp = 12.dp,
+    artworkUri: String? = null
 ) {
+    val context = LocalContext.current
+    val artwork by produceState<Bitmap?>(initialValue = null, artworkUri) {
+        value = if (artworkUri.isNullOrBlank()) null else withContext(Dispatchers.IO) {
+            runCatching {
+                context.contentResolver.openInputStream(Uri.parse(artworkUri))?.use {
+                    BitmapFactory.decodeStream(it)
+                }
+            }.getOrNull()
+        }
+    }
     Box(
         modifier = modifier
             .size(size)
             .clip(RoundedCornerShape(rounded))
             .background(coverBrush(hue1, hue2))
-    )
+    ) {
+        artwork?.let { bitmap ->
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = "Album artwork",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        }
+    }
 }
 
 @Composable
@@ -74,7 +104,7 @@ fun TrackRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        CoverArt(track.hue1, track.hue2, 46.dp, rounded = 12.dp)
+        CoverArt(track.hue1, track.hue2, 46.dp, rounded = 12.dp, artworkUri = track.artworkUri)
         Column(Modifier.weight(1f)) {
             Text(
                 track.title(isEn),
@@ -223,7 +253,8 @@ fun PlaylistCard(
     optics: GlassOptics,
     isDark: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    artworkUri: String? = null
 ) {
     Column(
         modifier = modifier
@@ -235,7 +266,7 @@ fun PlaylistCard(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        CoverArt(hue1, hue2, 118.dp, rounded = 18.dp)
+        CoverArt(hue1, hue2, 118.dp, rounded = 18.dp, artworkUri = artworkUri)
         Text(
             name,
             color = LocalTx.current,
