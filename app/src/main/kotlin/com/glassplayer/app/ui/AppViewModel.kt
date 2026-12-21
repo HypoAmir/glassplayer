@@ -55,6 +55,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     private var positionJob: Job? = null
 
     init {
+        refreshLibrary()
         // Keep position updated while playing
         viewModelScope.launch {
             playerManager.state.collect { ps ->
