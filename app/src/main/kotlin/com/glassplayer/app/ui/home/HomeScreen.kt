@@ -11,6 +11,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Text
+import androidx.compose.material3.Button
 import androidx.compose.runtime.Composable
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.fadeOut
@@ -42,6 +43,8 @@ fun HomeScreen(
     filter: Int,
     player: PlayerUiState,
     tracks: List<Track>,
+    hasAudioPermission: Boolean,
+    onRequestAudioPermission: () -> Unit,
     onFilter: (Int) -> Unit,
     onOpenSettings: () -> Unit,
     onOpenPlaylist: (Int) -> Unit,
@@ -97,6 +100,39 @@ fun HomeScreen(
             }
         }
 
+        if (!hasAudioPermission) {
+            Column(
+                modifier = Modifier.fillMaxWidth().liquidGlass(optics, 24.dp, isDark).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    if (isEn) "Allow access to your music" else "برای نمایش موسیقی‌ها اجازه دسترسی بده",
+                    color = LocalTx.current, fontWeight = FontWeight.Bold, fontSize = 17.sp
+                )
+                Text(
+                    if (isEn) "GlassPlayer needs audio permission to scan songs stored on this device." else "گلس‌پلیر برای پیدا کردن و پخش آهنگ‌های ذخیره‌شده روی گوشی به مجوز موسیقی نیاز دارد.",
+                    color = LocalDim.current, fontSize = 13.sp
+                )
+                Button(onClick = onRequestAudioPermission) {
+                    Text(if (isEn) "Grant permission" else "دادن دسترسی")
+                }
+            }
+        } else if (tracks.isEmpty()) {
+            Column(
+                modifier = Modifier.fillMaxWidth().liquidGlass(optics, 24.dp, isDark).padding(18.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    if (isEn) "No music found" else "هنوز آهنگی پیدا نشد",
+                    color = LocalTx.current, fontWeight = FontWeight.Bold, fontSize = 17.sp
+                )
+                Text(
+                    if (isEn) "Add audio files to your device and refresh the Library." else "فایل‌های موسیقی را در حافظه گوشی قرار بده و دوباره کتابخانه را بررسی کن.",
+                    color = LocalDim.current, fontSize = 13.sp
+                )
+            }
+        }
+
         // Quick tiles (playlists)
         AnimatedVisibility(
             visible = filter != 2,
@@ -130,6 +166,7 @@ fun HomeScreen(
             }
 
             // Made for you
+            if (SampleData.playlists.size > 1) {
             SectionTitle(Strings.t(language, "madeForYou"))
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
@@ -149,7 +186,10 @@ fun HomeScreen(
                 }
             }
 
+            }
+
             // Recently played
+            if (recentTracks.isNotEmpty()) {
             SectionTitle(Strings.t(language, "recentlyPlayed"))
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
@@ -170,7 +210,10 @@ fun HomeScreen(
                 }
             }
 
+            }
+
             // Popular artists
+            if (SampleData.artists.isNotEmpty()) {
             SectionTitle(Strings.t(language, "popularArtists"))
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
@@ -187,6 +230,7 @@ fun HomeScreen(
                     )
                 }
             }
+            }
 
           }
         }
@@ -198,6 +242,7 @@ fun HomeScreen(
             exit = fadeOut(tween(180)) + shrinkVertically(tween(280))
         ) {
           Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            if (SampleData.podcasts.isNotEmpty()) {
             SectionTitle(Strings.t(language, "suggestedPodcasts"))
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
@@ -215,6 +260,7 @@ fun HomeScreen(
                         onClick = onPodcast
                     )
                 }
+            }
             }
 
           }
