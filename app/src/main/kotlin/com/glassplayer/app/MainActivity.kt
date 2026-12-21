@@ -18,6 +18,12 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestPermission()
     ) { /* granted or not — playback still works */ }
 
+    private val audioPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) recreate()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -32,6 +38,11 @@ class MainActivity : ComponentActivity() {
             GlassPlayerTheme(darkTheme = true, dynamicColor = false) {
                 GlassPlayerApp()
             }
+        }
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_AUDIO) != PackageManager.PERMISSION_GRANTED
+        ) {
+            audioPermission.launch(Manifest.permission.READ_MEDIA_AUDIO)
         }
     }
 }
