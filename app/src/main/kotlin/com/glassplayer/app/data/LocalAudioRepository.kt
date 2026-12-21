@@ -20,7 +20,8 @@ class LocalAudioRepository(private val context: Context) {
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.TITLE,
             MediaStore.Audio.Media.ARTIST,
-            MediaStore.Audio.Media.DURATION
+            MediaStore.Audio.Media.DURATION,
+            MediaStore.Audio.Media.ALBUM_ID
         )
         val selection = "${MediaStore.Audio.Media.IS_MUSIC} != 0"
         val sortOrder = "${MediaStore.Audio.Media.TITLE} COLLATE NOCASE ASC"
@@ -30,6 +31,7 @@ class LocalAudioRepository(private val context: Context) {
             val titleCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
             val artistCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
             val durationCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+            val albumIdCol = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
             while (cursor.moveToNext()) {
                 val mediaId = cursor.getLong(idCol)
                 val title = cursor.getString(titleCol)?.takeIf { it.isNotBlank() } ?: "Unknown title"
@@ -38,6 +40,8 @@ class LocalAudioRepository(private val context: Context) {
                 val duration = (cursor.getLong(durationCol) / 1000L).toInt().coerceAtLeast(0)
                 val uri = ContentUris.withAppendedId(collection, mediaId).toString()
                 val hue = ((mediaId * 37L) % 360L).toFloat()
+                val albumId = cursor.getLong(albumIdCol)
+                val artwork = if (albumId > 0L) "content://media/external/audio/albumart/$albumId" else null
                 result += Track(
                     id = mediaId.hashCode(),
                     titleFa = title,
@@ -47,7 +51,8 @@ class LocalAudioRepository(private val context: Context) {
                     durationSec = duration,
                     hue1 = hue,
                     hue2 = (hue + 55f) % 360f,
-                    audioUrl = uri
+                    audioUrl = uri,
+                    artworkUri = artwork
                 )
             }
         }
