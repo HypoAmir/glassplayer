@@ -5,6 +5,7 @@ import com.glassplayer.app.ui.theme.LocalDim
 import com.glassplayer.app.ui.theme.LocalRail
 import com.glassplayer.app.ui.theme.LocalTx
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -127,6 +128,11 @@ fun SettingsScreen(
                                 .size(16.dp)
                                 .clip(CircleShape)
                                 .background(Color.hsl(h % 360f, 0.9f, 0.55f))
+                                .border(
+                                    width = if (kotlin.math.abs(((accentHue - h + 540f) % 360f) - 180f) < 1f) 2.dp else 0.dp,
+                                    color = LocalTx.current,
+                                    shape = CircleShape
+                                )
                         )
                     }
                 }

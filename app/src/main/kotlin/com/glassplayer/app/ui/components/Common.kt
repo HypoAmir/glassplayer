@@ -61,7 +61,8 @@ fun CoverArt(
         value = if (artworkUri.isNullOrBlank()) null else withContext(Dispatchers.IO) {
             runCatching {
                 context.contentResolver.openInputStream(Uri.parse(artworkUri))?.use {
-                    BitmapFactory.decodeStream(it)
+                    val options = BitmapFactory.Options().apply { inSampleSize = 2 }
+                    BitmapFactory.decodeStream(it, null, options)
                 }
             }.getOrNull()
         }

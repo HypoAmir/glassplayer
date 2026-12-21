@@ -82,12 +82,18 @@ fun GlassPlayerApp(vm: AppViewModel = viewModel()) {
     val bgColor by animateColorAsState(if (ui.isDark) Color.Black else Color(0xFFF2F3FA), colorSpec, label = "bg")
     val txColor by animateColorAsState(if (ui.isDark) TxDark else TxLight, colorSpec, label = "tx")
     val dimColor by animateColorAsState(if (ui.isDark) DimDark else DimLight, colorSpec, label = "dim")
-    val accentColor by animateColorAsState(if (ui.isDark) AccentDark else AccentLight, colorSpec, label = "accent")
+    val accentColor by animateColorAsState(
+        Color.hsl(ui.accentHue, 0.76f, if (ui.isDark) 0.62f else 0.42f),
+        colorSpec,
+        label = "accent"
+    )
     val railColor by animateColorAsState(if (ui.isDark) RailDark else RailLight, colorSpec, label = "rail")
 
     // The glass refracts this flat backdrop bitmap; keep it in step with the animated colour.
     androidx.compose.runtime.LaunchedEffect(
-        bgColor, ui.isDark, backdrop.screenWidthPx, backdrop.screenHeightPx
+        bgColor, ui.isDark, ui.accentHue, player.currentTrack?.id,
+        player.currentTrack?.hue1, player.currentTrack?.hue2,
+        backdrop.screenWidthPx, backdrop.screenHeightPx
     ) {
         if (backdrop.screenWidthPx > 1f) {
             backdrop.paint(
@@ -110,7 +116,11 @@ fun GlassPlayerApp(vm: AppViewModel = viewModel()) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(bgColor)
+            .background(
+                Brush.verticalGradient(
+                    listOf(accentColor.copy(alpha = if (ui.isDark) 0.12f else 0.08f), bgColor, bgColor)
+                )
+            )
             .onSizeChanged { sz ->
                 backdrop.ensureSize(sz.width, sz.height)
                 backdrop.paint(
@@ -284,7 +294,15 @@ fun GlassPlayerApp(vm: AppViewModel = viewModel()) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(bgColor)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.hsl(player.currentTrack?.hue1 ?: ui.accentHue, 0.62f, if (ui.isDark) 0.22f else 0.90f),
+                                Color.hsl(player.currentTrack?.hue2 ?: (ui.accentHue + 42f), 0.58f, if (ui.isDark) 0.14f else 0.96f),
+                                bgColor
+                            )
+                        )
+                    )
                     .statusBarsPadding()
                     .navigationBarsPadding()
                     .pointerInput(Unit) {}
