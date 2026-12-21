@@ -55,7 +55,7 @@ internal object NativeGlassRenderer {
             }
 
             float edge = clamp(-d / max(min(uSize.x, uSize.y) * 0.22, 1.0), 0.0, 1.0);
-            vec2 screenUv = uRect.xy + vUv * uRect.zw;
+            vec2 screenUv = vec2(uRect.x + vUv.x * uRect.z, uRect.y + (1.0 - vUv.y) * uRect.w);
             vec2 normal2 = normalize((local - halfSize) / max(uSize, vec2(1.0)));
             float bend = (1.0 - edge) * (uThickness / max(uScreen.y, 1.0)) * 0.95;
             vec2 offset = -normal2 * bend * (1.0 / max(uIor, 1.01));
@@ -68,7 +68,7 @@ internal object NativeGlassRenderer {
             vec3 color = vec3(red, center.g, blue);
 
             float fresnel = pow(1.0 - clamp(1.0 - edge * 0.72, 0.0, 1.0), 2.2);
-            float rim = smoothstep(0.14, 0.0, abs(edge - 0.08));
+            float rim = 1.0 - smoothstep(0.0, 0.14, abs(edge - 0.08));
             float spec = pow(max(0.0, 1.0 - length((vUv - vec2(0.28, 0.12)) * vec2(1.0, 1.5))), 18.0);
             float tint = mix(0.035, 0.075, edge);
             color = mix(color, vec3(uDark > 0.5 ? 0.10 : 0.92), tint);
