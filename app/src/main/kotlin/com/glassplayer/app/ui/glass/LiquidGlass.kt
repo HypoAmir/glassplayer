@@ -173,7 +173,7 @@ half4 main(float2 fragCoord) {
     col += half3(pow(max(dot(N, normalize(float3(-L.xy, 0.45))), 0.0), 6.0)
         * (1.0 - ed) * 0.28 * cst * (isD > 0.5 ? 1.0 : 0.4));
 
-    return half4(clamp(col, 0.0, 1.0) * al, al * mix(0.78, 0.92, ed));
+    return half4(clamp(col, 0.0, 1.0) * al, al);
 }
 """.trimIndent()
 
@@ -187,6 +187,7 @@ fun Modifier.liquidGlass(
     isDark: Boolean = true,
     enabled: Boolean = true,
     selected: Boolean = false,
+    zoom: Float = 1.08f,
     type: Float = 0f,
     veil: Float = 0.3f,
     hue1: Float = 265f,
@@ -230,7 +231,7 @@ fun Modifier.liquidGlass(
                 if (bmp != null && !bmp.isRecycled && sw > 1f && sh > 1f) {
                     val bs = BitmapShader(bmp, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
                     val matrix = android.graphics.Matrix()
-                    matrix.setScale(bmp.width / sw, bmp.height / sh)
+                    matrix.setScale(sw / bmp.width, sh / bmp.height)
                     bs.setLocalMatrix(matrix)
                     shader.setInputShader("bg", bs)
                 }
@@ -251,7 +252,7 @@ fun Modifier.liquidGlass(
                 shader.setFloatUniform("dsp", optics.dispersion)
                 shader.setFloatUniform("frs", 0.1f)
                 shader.setFloatUniform("cst", 1f)
-                shader.setFloatUniform("zoom", if (selected) 1f else 1.08f)
+                shader.setFloatUniform("zoom", if (selected) 1f else zoom)
                 shader.setFloatUniform("td", 0.05f)
                 shader.setFloatUniform("spc", 0.6f)
                 shader.setFloatUniform("fres", 0.5f)

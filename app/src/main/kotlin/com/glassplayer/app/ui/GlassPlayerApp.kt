@@ -118,7 +118,7 @@ fun GlassPlayerApp(vm: AppViewModel = viewModel()) {
 
         // Main content
         if (!ui.showNowPlaying) {
-            Column(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
                 Box(Modifier.weight(1f)) {
                     when {
                         ui.showSettings -> SettingsScreen(
@@ -242,6 +242,8 @@ fun GlassPlayerApp(vm: AppViewModel = viewModel()) {
                 Modifier
                     .fillMaxSize()
                     .background(bgBrush)
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
             ) {
                 NowPlayingSheet(
                     player = player,

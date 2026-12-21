@@ -16,6 +16,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -110,7 +112,8 @@ fun GlassIconButton(
     Box(
         modifier = modifier
             .size(size)
-            .liquidGlass(optics, size / 2, isDark)
+            .glassLift(selected)
+            .liquidGlass(optics, size / 2, isDark, selected = selected, type = 1f, veil = 0f)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
@@ -134,14 +137,15 @@ fun Chip(
     Box(
         modifier = Modifier
             .height(38.dp)
-            .liquidGlass(optics, 20.dp, isDark)
+            .glassLift(selected)
+            .liquidGlass(optics, 20.dp, isDark, selected = selected, type = 1f, veil = 0f)
             .clickable(onClick = onClick)
             .padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text,
-            color = if (selected) LocalAccent.current else LocalTx.current,
+            color = LocalTx.current,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
             fontSize = 13.sp
         )
@@ -276,5 +280,24 @@ fun ArtistDisc(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
+    }
+}
+
+/** Press/selected lift of the HTML `.btn.sel`: translateY(-3px) scale(1.08) with a springy settle. */
+@Composable
+fun Modifier.glassLift(selected: Boolean): Modifier {
+    val s by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (selected) 1f else 0f,
+        animationSpec = androidx.compose.animation.core.spring(
+            dampingRatio = 0.5f,
+            stiffness = androidx.compose.animation.core.Spring.StiffnessMediumLow
+        ),
+        label = "glassLift"
+    )
+    return this.graphicsLayer {
+        val k = 1f + 0.08f * s
+        scaleX = k
+        scaleY = k
+        translationY = -3.dp.toPx() * s
     }
 }
