@@ -8,6 +8,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -52,8 +54,9 @@ fun SettingsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 16.dp)
-            .padding(top = 14.dp),
+            .padding(top = 14.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Row(
@@ -159,6 +162,63 @@ fun SettingsScreen(
                 range = 0f..1.5f,
                 isDark = isDark
             ) { onOptics(optics.copy(dispersion = it)) }
+
+            // Advanced optical controls ported from the reference studio.
+            OpticSlider(
+                label = if (language == AppLanguage.EN) "Bevel" else "پخ لبه",
+                value = optics.bevel,
+                range = 0f..1f,
+                isDark = isDark
+            ) { onOptics(optics.copy(bevel = it)) }
+
+            OpticSlider(
+                label = if (language == AppLanguage.EN) "Frost" else "ماتی شیشه",
+                value = optics.frost,
+                range = 0f..0.8f,
+                isDark = isDark
+            ) { onOptics(optics.copy(frost = it)) }
+
+            OpticSlider(
+                label = if (language == AppLanguage.EN) "Caustics" else "بازتاب نوری",
+                value = optics.caustic,
+                range = 0f..2f,
+                isDark = isDark
+            ) { onOptics(optics.copy(caustic = it)) }
+
+            OpticSlider(
+                label = if (language == AppLanguage.EN) "Lens zoom" else "بزرگ‌نمایی عدسی",
+                value = optics.lensZoom,
+                range = 1f..1.5f,
+                isDark = isDark
+            ) { onOptics(optics.copy(lensZoom = it)) }
+
+            OpticSlider(
+                label = if (language == AppLanguage.EN) "Specular" else "درخشش سطح",
+                value = optics.specular,
+                range = 0f..1f,
+                isDark = isDark
+            ) { onOptics(optics.copy(specular = it)) }
+
+            OpticSlider(
+                label = if (language == AppLanguage.EN) "Fresnel" else "فرزنل",
+                value = optics.fresnel,
+                range = 0f..1f,
+                isDark = isDark
+            ) { onOptics(optics.copy(fresnel = it)) }
+
+            OpticSlider(
+                label = if (language == AppLanguage.EN) "Edge border" else "نور لبه",
+                value = optics.edgeBorder,
+                range = 0f..1f,
+                isDark = isDark
+            ) { onOptics(optics.copy(edgeBorder = it)) }
+
+            OpticSlider(
+                label = if (language == AppLanguage.EN) "Liquid motion" else "حرکت مایع",
+                value = optics.liquidMotion,
+                range = 0f..1f,
+                isDark = isDark
+            ) { onOptics(optics.copy(liquidMotion = it)) }
 
             Text(
                 Strings.t(language, "note"),
