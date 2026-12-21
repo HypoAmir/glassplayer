@@ -44,7 +44,6 @@ fun HomeScreen(
     tracks: List<Track>,
     onFilter: (Int) -> Unit,
     onOpenSettings: () -> Unit,
-    onToggleDark: (Boolean) -> Unit,
     onOpenPlaylist: (Int) -> Unit,
     onPlayTrack: (Int) -> Unit,
     onOpenArtist: (String) -> Unit,
@@ -74,12 +73,6 @@ fun HomeScreen(
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 24.sp,
                 modifier = Modifier.weight(1f)
-            )
-            ThemeSwitch(
-                isDark = isDark,
-                optics = optics,
-                onToggle = onToggleDark,
-                contentDescription = Strings.t(language, "mode")
             )
             Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
                 GlassIconButton(
