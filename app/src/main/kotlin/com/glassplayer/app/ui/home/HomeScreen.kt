@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.sp
 import com.glassplayer.app.data.AppLanguage
 import com.glassplayer.app.data.GlassOptics
 import com.glassplayer.app.data.SampleData
+import com.glassplayer.app.data.Track
 import com.glassplayer.app.player.PlayerUiState
 import com.glassplayer.app.ui.Strings
 import com.glassplayer.app.ui.components.*
@@ -39,7 +40,7 @@ fun HomeScreen(
     isDark: Boolean,
     optics: GlassOptics,
     filter: Int,
-    player: PlayerUiState,
+    player: PlayerUiState,\n    tracks: List<Track>,
     onFilter: (Int) -> Unit,
     onOpenSettings: () -> Unit,
     onToggleDark: (Boolean) -> Unit,
@@ -50,7 +51,7 @@ fun HomeScreen(
     modifier: Modifier = Modifier
 ) {
     val isEn = language == AppLanguage.EN
-    val recentIds = listOf(4, 0, 7, 2, 9, 11)
+    val recentTracks = tracks.take(8)
 
     Column(
         modifier = modifier
@@ -170,7 +171,7 @@ fun HomeScreen(
                         hue2 = t.hue2,
                         optics = optics,
                         isDark = isDark,
-                        onClick = { onPlayTrack(id) }
+                        onClick = { onPlayTrack(t.id) }
                     )
                 }
             }
