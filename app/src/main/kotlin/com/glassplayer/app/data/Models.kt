@@ -64,9 +64,21 @@ enum class AppLanguage { FA, EN }
 enum class RepeatMode { OFF, ALL, ONE }
 
 data class GlassOptics(
-    val ior: Float = 1.55f,       // refraction index
-    val thickness: Float = 24f,   // glass thickness
-    val dispersion: Float = 0.55f // chromatic dispersion
+    val ior: Float = 1.55f,          // refraction index
+    val thickness: Float = 24f,      // glass thickness
+    val dispersion: Float = 0.55f,   // chromatic dispersion
+    val bevel: Float = 0.90f,
+    val frost: Float = 0.11f,
+    val caustic: Float = 1.15f,
+    val lensZoom: Float = 1.22f,
+    val tintDensity: Float = 0.04f,
+    val specular: Float = 0.36f,
+    val fresnel: Float = 0.38f,
+    val edgeBorder: Float = 0.30f,
+    val liquidMotion: Float = 0.45f,
+    val radiusMode: Float = 0.35f,
+    val lightAzimuth: Float = 300f,
+    val lightElevation: Float = 35f
 )
 
 data class PlayerState(
