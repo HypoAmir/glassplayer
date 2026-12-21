@@ -215,5 +215,5 @@ data class PlayerUiState(
     val shuffle: Boolean = false,
     val repeat: RepeatMode = RepeatMode.OFF,
     val playlistId: Int = -1,
-    val liked: Set<Int> = setOf(2, 5, 7)
+    val liked: Set<Int> = emptySet()
 )
