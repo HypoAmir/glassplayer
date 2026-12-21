@@ -190,7 +190,6 @@ fun GlassPlayerApp(vm: AppViewModel = viewModel()) {
                             tracks = tracks,
                             onFilter = vm::setHomeFilter,
                             onOpenSettings = vm::openSettings,
-                            onToggleDark = vm::setDark,
                             onOpenPlaylist = vm::openPlaylist,
                             onPlayTrack = { id ->
                                 tracks.firstOrNull { it.id == id }?.let { vm.playTrack(it, tracks, -1) }
