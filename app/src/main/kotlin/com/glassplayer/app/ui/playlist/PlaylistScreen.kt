@@ -39,7 +39,7 @@ fun PlaylistScreen(
     language: AppLanguage,
     isDark: Boolean,
     optics: GlassOptics,
-    player: PlayerUiState,
+    player: PlayerUiState,\n    tracks: List<Track>,
     onBack: () -> Unit,
     onPlay: () -> Unit,
     onShuffle: () -> Unit,
@@ -47,8 +47,8 @@ fun PlaylistScreen(
     modifier: Modifier = Modifier
 ) {
     val isEn = language == AppLanguage.EN
-    val tracks = SampleData.playlistTracks(playlist.id, player.liked)
-    val totalSec = tracks.sumOf { it.durationSec }
+    val playlistTracks = if (playlist.trackIds == null) tracks.filter { it.id in player.liked } else emptyList()
+    val totalSec = playlistTracks.sumOf { it.durationSec }
 
     Column(
         modifier = modifier
@@ -95,7 +95,7 @@ fun PlaylistScreen(
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                "${tracks.size} ${Strings.t(language, "songs")} • ${totalSec / 60} ${Strings.t(language, "min")}",
+                "${playlistTracks.size} ${Strings.t(language, "songs")} • ${totalSec / 60} ${Strings.t(language, "min")}",
                 color = LocalDim.current,
                 fontSize = 12.sp
             )
@@ -124,7 +124,7 @@ fun PlaylistScreen(
             )
         }
 
-        if (tracks.isEmpty()) {
+        if (playlistTracks.isEmpty()) {
             Text(
                 Strings.t(language, "likedEmpty"),
                 color = LocalDim.current,
@@ -138,7 +138,7 @@ fun PlaylistScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
-                itemsIndexed(tracks) { i, track ->
+                itemsIndexed(playlistTracks) { i, track ->
                     TrackRow(
                         track = track,
                         isEn = isEn,
@@ -147,7 +147,7 @@ fun PlaylistScreen(
                         optics = optics,
                         playing = player.isPlaying,
                         modifier = Modifier.staggerIn(i.coerceAtMost(8), 40),
-                        onClick = { onTrackClick(track, tracks) }
+                        onClick = { onTrackClick(track, playlistTracks) }
                     )
                 }
             }
