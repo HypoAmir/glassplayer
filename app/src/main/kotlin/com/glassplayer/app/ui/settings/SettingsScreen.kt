@@ -220,6 +220,34 @@ fun SettingsScreen(
                 isDark = isDark
             ) { onOptics(optics.copy(liquidMotion = it)) }
 
+            OpticSlider(
+                label = if (language == AppLanguage.EN) "Tint density" else "غلظت رنگ",
+                value = optics.tintDensity,
+                range = 0f..0.8f,
+                isDark = isDark
+            ) { onOptics(optics.copy(tintDensity = it)) }
+
+            OpticSlider(
+                label = if (language == AppLanguage.EN) "Contour softness" else "نرمی انحنا",
+                value = optics.radiusMode,
+                range = 0f..1f,
+                isDark = isDark
+            ) { onOptics(optics.copy(radiusMode = it)) }
+
+            OpticSlider(
+                label = if (language == AppLanguage.EN) "Light azimuth" else "زاویه افقی نور",
+                value = optics.lightAzimuth,
+                range = 0f..360f,
+                isDark = isDark
+            ) { onOptics(optics.copy(lightAzimuth = it)) }
+
+            OpticSlider(
+                label = if (language == AppLanguage.EN) "Light elevation" else "زاویه عمودی نور",
+                value = optics.lightElevation,
+                range = 0f..90f,
+                isDark = isDark
+            ) { onOptics(optics.copy(lightElevation = it)) }
+
             Text(
                 Strings.t(language, "note"),
                 color = LocalDim.current,
