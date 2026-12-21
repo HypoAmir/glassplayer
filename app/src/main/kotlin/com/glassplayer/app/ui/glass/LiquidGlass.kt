@@ -110,6 +110,7 @@ half3 sampD(float2 uv, float b) {
     float2 u = clamp(uv, 0.002, 0.998);
     float2 px = u * screenSize;
     if (b < 0.0005) return bg.eval(px).rgb;
+    if (quality > 0.5) return samp(uv, b);
     float o = b * 0.85 * min(screenSize.x, screenSize.y);
     half3 c = bg.eval(clamp(px + float2(0.0, o), float2(0.0), screenSize)).rgb;
     c += bg.eval(clamp(px + float2(o * 0.866, -o * 0.5), float2(0.0), screenSize)).rgb;
@@ -327,8 +328,8 @@ fun Modifier.liquidGlass(
         }
     }
     val shader = remember { RuntimeShader(LiquidGlassAGSL) }
-    val az = 300f * Math.PI.toFloat() / 180f
-    val el = 35f * Math.PI.toFloat() / 180f
+    val az = optics.lightAzimuth * Math.PI.toFloat() / 180f
+    val el = optics.lightElevation * Math.PI.toFloat() / 180f
     val posState = remember { floatArrayOf(0f, 0f) }
     val version = backdrop.version
     val bmp = backdrop.bitmap
@@ -387,17 +388,17 @@ fun Modifier.liquidGlass(
                 )
                 shader.setFloatUniform("ior", optics.ior)
                 shader.setFloatUniform("thk", optics.thickness)
-                shader.setFloatUniform("bev", 0.85f)
+                shader.setFloatUniform("bev", optics.bevel)
                 shader.setFloatUniform("dsp", optics.dispersion)
-                shader.setFloatUniform("frs", 0.1f)
-                shader.setFloatUniform("cst", 1f)
-                shader.setFloatUniform("zoom", if (selected) 1f else zoom)
-                shader.setFloatUniform("td", 0.05f)
-                shader.setFloatUniform("spc", 0.6f)
-                shader.setFloatUniform("fres", 0.5f)
-                shader.setFloatUniform("lm", 0.45f)
+                shader.setFloatUniform("frs", optics.frost)
+                shader.setFloatUniform("cst", optics.caustic)
+                shader.setFloatUniform("zoom", if (selected) 1f else optics.lensZoom * zoom)
+                shader.setFloatUniform("td", optics.tintDensity)
+                shader.setFloatUniform("spc", optics.specular)
+                shader.setFloatUniform("fres", optics.fresnel)
+                shader.setFloatUniform("lm", optics.liquidMotion)
                 shader.setFloatUniform("lightM", if (isDark) 0f else 1f)
-                shader.setFloatUniform("eb", 0.38f)
+                shader.setFloatUniform("eb", optics.edgeBorder)
                 shader.setFloatUniform("mr", if (selected) 0.5f else 0f)
                 shader.setFloatUniform("va", veil * 0.5f)
                 shader.setFloatUniform("cv", if (selected) -1f else 1f)
@@ -408,9 +409,9 @@ fun Modifier.liquidGlass(
                 shader.setFloatUniform("hover", maxOf(hoverValue, if (selected) 0.45f else 0f))
                 shader.setFloatUniform("time", SystemClock.uptimeMillis() / 1000f)
                 shader.setFloatUniform("press", pressValue)
-                shader.setFloatUniform("liquidMotion", if (type > 0.5f) 0.58f else 0f)
-                shader.setFloatUniform("radiusMode", 0.35f)
-                shader.setFloatUniform("quality", 0f)
+                shader.setFloatUniform("liquidMotion", optics.liquidMotion)
+                shader.setFloatUniform("radiusMode", optics.radiusMode)
+                shader.setFloatUniform("quality", if (size.width * size.height < 70000f) 1f else 0f)
                 shader.setFloatUniform("pointer", pointer.x, pointer.y)
                 shader.setFloatUniform("ripple", pointer.x, pointer.y, rippleRadius.value, rippleStrength.value)
                 shader.setFloatUniform(
