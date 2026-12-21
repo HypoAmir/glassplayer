@@ -9,7 +9,8 @@ data class Track(
     val durationSec: Int,
     val hue1: Float,
     val hue2: Float,
-    val audioUrl: String
+    val audioUrl: String,
+    val artworkUri: String? = null
 ) {
     fun title(isEn: Boolean) = if (isEn) titleEn else titleFa
     fun artist(isEn: Boolean) = if (isEn) artistEn else artistFa
