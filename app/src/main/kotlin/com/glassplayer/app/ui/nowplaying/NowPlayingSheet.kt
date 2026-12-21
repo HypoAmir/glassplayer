@@ -1,5 +1,9 @@
 package com.glassplayer.app.ui.nowplaying
 
+import com.glassplayer.app.ui.theme.LocalAccent
+import com.glassplayer.app.ui.theme.LocalDim
+import com.glassplayer.app.ui.theme.LocalRail
+import com.glassplayer.app.ui.theme.LocalTx
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -81,14 +85,14 @@ fun NowPlayingSheet(
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.weight(1f)) {
                 Text(
                     Strings.t(language, "playingFrom"),
-                    color = Color.White.copy(alpha = 0.55f),
+                    color = LocalDim.current,
                     fontSize = 11.sp
                 )
                 Text(
                     if (player.playlistId >= 0)
                         SampleData.playlists.getOrNull(player.playlistId)?.name(isEn) ?: Strings.t(language, "allSongs")
                     else Strings.t(language, "allSongs"),
-                    color = Color.White,
+                    color = LocalTx.current,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp,
                     maxLines = 1,
@@ -145,7 +149,7 @@ fun NowPlayingSheet(
             Column(Modifier.weight(1f)) {
                 Text(
                     track.title(isEn),
-                    color = Color.White,
+                    color = LocalTx.current,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 23.sp,
                     maxLines = 1,
@@ -153,7 +157,7 @@ fun NowPlayingSheet(
                 )
                 Text(
                     track.artist(isEn),
-                    color = Color.White.copy(alpha = 0.65f),
+                    color = LocalDim.current,
                     fontSize = 14.sp
                 )
             }
@@ -194,13 +198,13 @@ fun NowPlayingSheet(
                         .fillMaxWidth()
                         .height(8.dp)
                         .clip(RoundedCornerShape(4.dp))
-                        .background(Color.White.copy(alpha = 0.25f))
+                        .background(LocalRail.current)
                 ) {
                     Box(
                         Modifier
                             .fillMaxHeight()
                             .fillMaxWidth(progress)
-                            .background(Color.White)
+                            .background(LocalTx.current)
                     )
                 }
                 Box(
@@ -215,8 +219,8 @@ fun NowPlayingSheet(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(Strings.formatMs(player.positionMs, isEn), color = Color.White.copy(0.55f), fontSize = 12.sp)
-                Text(Strings.formatMs(player.durationMs, isEn), color = Color.White.copy(0.55f), fontSize = 12.sp)
+                Text(Strings.formatMs(player.positionMs, isEn), color = LocalDim.current, fontSize = 12.sp)
+                Text(Strings.formatMs(player.durationMs, isEn), color = LocalDim.current, fontSize = 12.sp)
             }
         }
 

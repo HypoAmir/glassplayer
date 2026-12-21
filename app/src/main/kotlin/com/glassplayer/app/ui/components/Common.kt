@@ -1,5 +1,9 @@
 package com.glassplayer.app.ui.components
 
+import com.glassplayer.app.ui.theme.LocalAccent
+import com.glassplayer.app.ui.theme.LocalDim
+import com.glassplayer.app.ui.theme.LocalRail
+import com.glassplayer.app.ui.theme.LocalTx
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -56,7 +60,7 @@ fun TrackRow(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val accent = Color(0xFF4FF08D)
+    val accent = LocalAccent.current
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -70,7 +74,7 @@ fun TrackRow(
         Column(Modifier.weight(1f)) {
             Text(
                 track.title(isEn),
-                color = if (isSelected) accent else Color.White,
+                color = if (isSelected) accent else LocalTx.current,
                 fontWeight = FontWeight.SemiBold,
                 fontSize = 15.sp,
                 maxLines = 1,
@@ -78,7 +82,7 @@ fun TrackRow(
             )
             Text(
                 track.artist(isEn),
-                color = Color.White.copy(alpha = 0.65f),
+                color = LocalDim.current,
                 fontSize = 12.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -86,7 +90,7 @@ fun TrackRow(
         }
         Text(
             Strings.formatTime(track.durationSec, isEn),
-            color = Color.White.copy(alpha = 0.55f),
+            color = LocalDim.current,
             fontSize = 12.sp
         )
     }
@@ -113,7 +117,7 @@ fun GlassIconButton(
         Icon(
             icon,
             contentDescription = contentDescription,
-            tint = if (selected) Color(0xFF4FF08D) else Color.White,
+            tint = if (selected) LocalAccent.current else LocalTx.current,
             modifier = Modifier.size(22.dp)
         )
     }
@@ -137,7 +141,7 @@ fun Chip(
     ) {
         Text(
             text,
-            color = if (selected) Color(0xFF4FF08D) else Color.White,
+            color = if (selected) LocalAccent.current else LocalTx.current,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
             fontSize = 13.sp
         )
@@ -148,7 +152,7 @@ fun Chip(
 fun SectionTitle(text: String) {
     Text(
         text,
-        color = Color.White,
+        color = LocalTx.current,
         fontWeight = FontWeight.ExtraBold,
         fontSize = 18.sp,
         modifier = Modifier.padding(horizontal = 4.dp)
@@ -178,7 +182,7 @@ fun PlaylistTile(
         CoverArt(hue1, hue2, 42.dp, rounded = 12.dp)
         Text(
             name,
-            color = Color.White,
+            color = LocalTx.current,
             fontWeight = FontWeight.SemiBold,
             fontSize = 13.sp,
             maxLines = 1,
@@ -211,7 +215,7 @@ fun PlaylistCard(
         CoverArt(hue1, hue2, 118.dp, rounded = 18.dp)
         Text(
             name,
-            color = Color.White,
+            color = LocalTx.current,
             fontWeight = FontWeight.SemiBold,
             fontSize = 14.sp,
             maxLines = 1,
@@ -220,7 +224,7 @@ fun PlaylistCard(
         )
         Text(
             desc,
-            color = Color.White.copy(alpha = 0.65f),
+            color = LocalDim.current,
             fontSize = 12.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -258,7 +262,7 @@ fun ArtistDisc(
             ) {
                 Text(
                     name.take(1),
-                    color = Color.White,
+                    color = LocalTx.current,
                     fontWeight = FontWeight.ExtraBold,
                     fontSize = 30.sp
                 )
@@ -266,7 +270,7 @@ fun ArtistDisc(
         }
         Text(
             name,
-            color = Color.White,
+            color = LocalTx.current,
             fontWeight = FontWeight.SemiBold,
             fontSize = 13.sp,
             maxLines = 1,

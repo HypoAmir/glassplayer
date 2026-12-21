@@ -1,5 +1,9 @@
 package com.glassplayer.app.ui.components
 
+import com.glassplayer.app.ui.theme.LocalAccent
+import com.glassplayer.app.ui.theme.LocalDim
+import com.glassplayer.app.ui.theme.LocalRail
+import com.glassplayer.app.ui.theme.LocalTx
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -71,13 +75,13 @@ fun BottomNav(
                     Icon(
                         icon,
                         contentDescription = label,
-                        tint = if (selected) Color(0xFF4FF08D) else Color.White,
+                        tint = if (selected) LocalAccent.current else LocalTx.current,
                         modifier = Modifier.size(22.dp)
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
                         label,
-                        color = if (selected) Color(0xFF4FF08D) else Color.White,
+                        color = if (selected) LocalAccent.current else LocalTx.current,
                         fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.Normal,
                         fontSize = 11.5.sp
                     )

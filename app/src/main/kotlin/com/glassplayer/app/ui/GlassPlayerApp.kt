@@ -1,5 +1,9 @@
 package com.glassplayer.app.ui
 
+import com.glassplayer.app.ui.theme.LocalAccent
+import com.glassplayer.app.ui.theme.LocalDim
+import com.glassplayer.app.ui.theme.LocalRail
+import com.glassplayer.app.ui.theme.LocalTx
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
@@ -80,7 +84,13 @@ fun GlassPlayerApp(vm: AppViewModel = viewModel()) {
         )
     }
 
-    CompositionLocalProvider(LocalBackdrop provides backdrop) {
+    CompositionLocalProvider(
+        LocalBackdrop provides backdrop,
+        com.glassplayer.app.ui.theme.LocalTx provides (if (ui.isDark) com.glassplayer.app.ui.theme.TxDark else com.glassplayer.app.ui.theme.TxLight),
+        com.glassplayer.app.ui.theme.LocalDim provides (if (ui.isDark) com.glassplayer.app.ui.theme.DimDark else com.glassplayer.app.ui.theme.DimLight),
+        com.glassplayer.app.ui.theme.LocalAccent provides (if (ui.isDark) com.glassplayer.app.ui.theme.AccentDark else com.glassplayer.app.ui.theme.AccentLight),
+        com.glassplayer.app.ui.theme.LocalRail provides (if (ui.isDark) com.glassplayer.app.ui.theme.RailDark else com.glassplayer.app.ui.theme.RailLight)
+    ) {
     Box(
         Modifier
             .fillMaxSize()
@@ -146,6 +156,7 @@ fun GlassPlayerApp(vm: AppViewModel = viewModel()) {
                             player = player,
                             onFilter = vm::setHomeFilter,
                             onOpenSettings = vm::openSettings,
+                            onToggleDark = vm::setDark,
                             onOpenPlaylist = vm::openPlaylist,
                             onPlayTrack = { id ->
                                 val t = SampleData.tracks[id]
@@ -266,7 +277,7 @@ fun GlassPlayerApp(vm: AppViewModel = viewModel()) {
                     .liquidGlass(ui.optics, 30.dp, ui.isDark)
                     .padding(horizontal = 22.dp, vertical = 12.dp)
             ) {
-                Text(msg, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text(msg, color = LocalTx.current, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             }
         }
     }

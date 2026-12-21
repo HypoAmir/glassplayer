@@ -1,5 +1,9 @@
 package com.glassplayer.app.ui.home
 
+import com.glassplayer.app.ui.theme.LocalAccent
+import com.glassplayer.app.ui.theme.LocalDim
+import com.glassplayer.app.ui.theme.LocalRail
+import com.glassplayer.app.ui.theme.LocalTx
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -30,6 +34,7 @@ fun HomeScreen(
     player: PlayerUiState,
     onFilter: (Int) -> Unit,
     onOpenSettings: () -> Unit,
+    onToggleDark: (Boolean) -> Unit,
     onOpenPlaylist: (Int) -> Unit,
     onPlayTrack: (Int) -> Unit,
     onOpenArtist: (String) -> Unit,
@@ -55,17 +60,25 @@ fun HomeScreen(
         ) {
             Text(
                 Strings.greeting(language),
-                color = Color.White,
+                color = LocalTx.current,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 24.sp,
                 modifier = Modifier.weight(1f)
             )
-            GlassIconButton(
-                icon = Icons.Filled.Settings,
-                onClick = onOpenSettings,
+            ThemeSwitch(
+                isDark = isDark,
                 optics = optics,
-                isDark = isDark
+                onToggle = onToggleDark,
+                contentDescription = Strings.t(language, "mode")
             )
+            Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
+                GlassIconButton(
+                    icon = Icons.Filled.Settings,
+                    onClick = onOpenSettings,
+                    optics = optics,
+                    isDark = isDark
+                )
+            }
         }
 
         // Filters

@@ -1,5 +1,9 @@
 package com.glassplayer.app.ui.components
 
+import com.glassplayer.app.ui.theme.LocalAccent
+import com.glassplayer.app.ui.theme.LocalDim
+import com.glassplayer.app.ui.theme.LocalRail
+import com.glassplayer.app.ui.theme.LocalTx
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -61,7 +65,7 @@ fun MiniPlayer(
                 Column(Modifier.weight(1f)) {
                     Text(
                         track.title(isEn),
-                        color = Color.White,
+                        color = LocalTx.current,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 14.sp,
                         maxLines = 1,
@@ -69,7 +73,7 @@ fun MiniPlayer(
                     )
                     Text(
                         track.artist(isEn),
-                        color = Color.White.copy(alpha = 0.65f),
+                        color = LocalDim.current,
                         fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -107,13 +111,13 @@ fun MiniPlayer(
                 .fillMaxWidth()
                 .height(3.dp)
                 .clip(RoundedCornerShape(2.dp))
-                .background(Color.White.copy(alpha = 0.25f))
+                .background(LocalRail.current)
         ) {
             Box(
                 modifier = Modifier
                     .fillMaxHeight()
                     .fillMaxWidth(progress)
-                    .background(Color.White)
+                    .background(LocalTx.current)
             )
         }
     }

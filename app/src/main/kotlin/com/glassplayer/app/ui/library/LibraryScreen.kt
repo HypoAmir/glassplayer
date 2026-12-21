@@ -1,5 +1,9 @@
 package com.glassplayer.app.ui.library
 
+import com.glassplayer.app.ui.theme.LocalAccent
+import com.glassplayer.app.ui.theme.LocalDim
+import com.glassplayer.app.ui.theme.LocalRail
+import com.glassplayer.app.ui.theme.LocalTx
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -45,7 +49,7 @@ fun LibraryScreen(
     ) {
         Text(
             Strings.t(language, "yourLibrary"),
-            color = Color.White,
+            color = LocalTx.current,
             fontWeight = FontWeight.ExtraBold,
             fontSize = 24.sp
         )
@@ -88,7 +92,7 @@ fun LibraryScreen(
                         Column(Modifier.weight(1f)) {
                             Text(
                                 pl.name(isEn),
-                                color = Color.White,
+                                color = LocalTx.current,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.sp,
                                 maxLines = 1,
@@ -96,7 +100,7 @@ fun LibraryScreen(
                             )
                             Text(
                                 "${Strings.t(language, "playlist")} • $count ${Strings.t(language, "songs")}",
-                                color = Color.White.copy(alpha = 0.65f),
+                                color = LocalDim.current,
                                 fontSize = 12.sp
                             )
                         }
@@ -117,13 +121,13 @@ fun LibraryScreen(
                         Column(Modifier.weight(1f)) {
                             Text(
                                 ar.name(isEn),
-                                color = Color.White,
+                                color = LocalTx.current,
                                 fontWeight = FontWeight.SemiBold,
                                 fontSize = 15.sp
                             )
                             Text(
                                 Strings.t(language, "artist"),
-                                color = Color.White.copy(alpha = 0.65f),
+                                color = LocalDim.current,
                                 fontSize = 12.sp
                             )
                         }

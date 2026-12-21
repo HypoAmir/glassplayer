@@ -1,5 +1,9 @@
 package com.glassplayer.app.ui.settings
 
+import com.glassplayer.app.ui.theme.LocalAccent
+import com.glassplayer.app.ui.theme.LocalDim
+import com.glassplayer.app.ui.theme.LocalRail
+import com.glassplayer.app.ui.theme.LocalTx
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -23,6 +27,7 @@ import com.glassplayer.app.data.AppLanguage
 import com.glassplayer.app.data.GlassOptics
 import com.glassplayer.app.ui.Strings
 import com.glassplayer.app.ui.components.Chip
+import com.glassplayer.app.ui.components.ThemeSwitch
 import com.glassplayer.app.ui.components.GlassIconButton
 import com.glassplayer.app.ui.glass.liquidGlass
 
@@ -60,7 +65,7 @@ fun SettingsScreen(
             )
             Text(
                 Strings.t(language, "settings"),
-                color = Color.White,
+                color = LocalTx.current,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 21.sp,
                 modifier = Modifier
@@ -83,29 +88,12 @@ fun SettingsScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(Strings.t(language, "mode"), color = Color.White.copy(0.7f), fontSize = 14.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    GlassIconButton(
-                        icon = Icons.Filled.DarkMode,
-                        onClick = { onDark(true) },
-                        optics = optics,
-                        isDark = isDark,
-                        selected = isDark,
-                        size = 44.dp
-                    )
-                    GlassIconButton(
-                        icon = Icons.Filled.LightMode,
-                        onClick = { onDark(false) },
-                        optics = optics,
-                        isDark = isDark,
-                        selected = !isDark,
-                        size = 44.dp
-                    )
-                }
+                Text(Strings.t(language, "mode"), color = LocalDim.current, fontSize = 14.sp)
+                ThemeSwitch(isDark = isDark, optics = optics, onToggle = onDark)
             }
 
             // Language
-            Text(Strings.t(language, "lang"), color = Color.White.copy(0.7f), fontSize = 14.sp)
+            Text(Strings.t(language, "lang"), color = LocalDim.current, fontSize = 14.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Chip("فارسی", language == AppLanguage.FA, optics, isDark) {
                     onLanguage(AppLanguage.FA)
@@ -116,7 +104,7 @@ fun SettingsScreen(
             }
 
             // Accent
-            Text(Strings.t(language, "theme"), color = Color.White.copy(0.7f), fontSize = 14.sp)
+            Text(Strings.t(language, "theme"), color = LocalDim.current, fontSize = 14.sp)
             Row(
                 Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.Center,
@@ -165,7 +153,7 @@ fun SettingsScreen(
 
             Text(
                 Strings.t(language, "note"),
-                color = Color.White.copy(0.5f),
+                color = LocalDim.current,
                 fontSize = 12.sp
             )
         }
@@ -185,10 +173,10 @@ private fun OpticSlider(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(label, color = Color.White.copy(0.7f), fontSize = 14.sp)
+            Text(label, color = LocalDim.current, fontSize = 14.sp)
             Text(
                 "%.2f".format(value),
-                color = Color.White,
+                color = LocalTx.current,
                 fontSize = 14.sp
             )
         }
@@ -197,9 +185,9 @@ private fun OpticSlider(
             onValueChange = onChange,
             valueRange = range,
             colors = SliderDefaults.colors(
-                thumbColor = Color.White,
-                activeTrackColor = Color.White,
-                inactiveTrackColor = Color.White.copy(0.25f)
+                thumbColor = LocalTx.current,
+                activeTrackColor = LocalTx.current,
+                inactiveTrackColor = LocalRail.current
             )
         )
     }

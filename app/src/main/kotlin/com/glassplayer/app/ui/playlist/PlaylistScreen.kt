@@ -1,5 +1,9 @@
 package com.glassplayer.app.ui.playlist
 
+import com.glassplayer.app.ui.theme.LocalAccent
+import com.glassplayer.app.ui.theme.LocalDim
+import com.glassplayer.app.ui.theme.LocalRail
+import com.glassplayer.app.ui.theme.LocalTx
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -74,21 +78,21 @@ fun PlaylistScreen(
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
                 playlist.name(isEn),
-                color = Color.White,
+                color = LocalTx.current,
                 fontWeight = FontWeight.ExtraBold,
                 fontSize = 25.sp,
                 textAlign = TextAlign.Center
             )
             Text(
                 playlist.desc(isEn),
-                color = Color.White.copy(alpha = 0.65f),
+                color = LocalDim.current,
                 fontSize = 14.sp,
                 textAlign = TextAlign.Center
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 "${tracks.size} ${Strings.t(language, "songs")} • ${totalSec / 60} ${Strings.t(language, "min")}",
-                color = Color.White.copy(alpha = 0.55f),
+                color = LocalDim.current,
                 fontSize = 12.sp
             )
         }
@@ -118,7 +122,7 @@ fun PlaylistScreen(
         if (tracks.isEmpty()) {
             Text(
                 Strings.t(language, "likedEmpty"),
-                color = Color.White.copy(alpha = 0.55f),
+                color = LocalDim.current,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(40.dp),

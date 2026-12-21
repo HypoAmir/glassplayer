@@ -1,5 +1,9 @@
 package com.glassplayer.app.ui.search
 
+import com.glassplayer.app.ui.theme.LocalAccent
+import com.glassplayer.app.ui.theme.LocalDim
+import com.glassplayer.app.ui.theme.LocalRail
+import com.glassplayer.app.ui.theme.LocalTx
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -58,7 +62,7 @@ fun SearchScreen(
     ) {
         Text(
             Strings.t(language, "search"),
-            color = Color.White,
+            color = LocalTx.current,
             fontWeight = FontWeight.ExtraBold,
             fontSize = 24.sp
         )
@@ -73,19 +77,19 @@ fun SearchScreen(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Icon(Icons.Filled.Search, null, tint = Color.White, modifier = Modifier.size(22.dp))
+            Icon(Icons.Filled.Search, null, tint = LocalTx.current, modifier = Modifier.size(22.dp))
             BasicTextField(
                 value = query,
                 onValueChange = onQueryChange,
                 modifier = Modifier.weight(1f),
                 singleLine = true,
-                textStyle = TextStyle(color = Color.White, fontSize = 15.sp),
-                cursorBrush = SolidColor(Color.White),
+                textStyle = TextStyle(color = LocalTx.current, fontSize = 15.sp),
+                cursorBrush = SolidColor(LocalTx.current),
                 decorationBox = { inner ->
                     if (query.isEmpty()) {
                         Text(
                             Strings.t(language, "searchPh"),
-                            color = Color.White.copy(alpha = 0.55f),
+                            color = LocalDim.current,
                             fontSize = 15.sp
                         )
                     }
@@ -96,7 +100,7 @@ fun SearchScreen(
                 Icon(
                     Icons.Filled.Close,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = LocalTx.current,
                     modifier = Modifier
                         .size(22.dp)
                         .clickable(onClick = onClear)
@@ -124,7 +128,7 @@ fun SearchScreen(
                             ) {
                                 Text(
                                     cat.name(isEn),
-                                    color = Color.White,
+                                    color = LocalTx.current,
                                     fontWeight = FontWeight.ExtraBold,
                                     fontSize = 16.sp
                                 )
@@ -146,7 +150,7 @@ fun SearchScreen(
             if (results.isEmpty()) {
                 Text(
                     Strings.t(language, "noResults"),
-                    color = Color.White.copy(alpha = 0.55f),
+                    color = LocalDim.current,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(40.dp),
