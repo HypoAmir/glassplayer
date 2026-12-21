@@ -60,6 +60,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.glassplayer.app.data.AppLanguage
 import com.glassplayer.app.data.SampleData
 import com.glassplayer.app.ui.components.BottomNav
+import com.glassplayer.app.ui.components.rememberArtworkColors
 import com.glassplayer.app.ui.components.MiniPlayer
 import com.glassplayer.app.ui.glass.liquidGlass
 import com.glassplayer.app.ui.home.HomeScreen
@@ -76,6 +77,21 @@ fun GlassPlayerApp(vm: AppViewModel = viewModel()) {
     val tracks by vm.tracks.collectAsState()
     val isEn = ui.language == AppLanguage.EN
     val backdrop = rememberBackdropStore()
+    val artworkColors = rememberArtworkColors(
+        artworkUri = player.currentTrack?.artworkUri,
+        fallbackHue = player.currentTrack?.hue1 ?: ui.accentHue,
+        secondFallbackHue = player.currentTrack?.hue2 ?: (ui.accentHue + 42f)
+    )
+    val playerGlowTop by animateColorAsState(
+        targetValue = artworkColors.first.copy(alpha = if (ui.isDark) 0.30f else 0.22f),
+        animationSpec = tween(700),
+        label = "playerArtworkGlowTop"
+    )
+    val playerGlowBottom by animateColorAsState(
+        targetValue = artworkColors.second.copy(alpha = if (ui.isDark) 0.22f else 0.16f),
+        animationSpec = tween(850),
+        label = "playerArtworkGlowBottom"
+    )
 
     // Theme colours glide between dark and light instead of snapping.
     val colorSpec = tween<Color>(450)
@@ -297,8 +313,8 @@ fun GlassPlayerApp(vm: AppViewModel = viewModel()) {
                     .background(
                         Brush.verticalGradient(
                             listOf(
-                                Color.hsl(player.currentTrack?.hue1 ?: ui.accentHue, 0.62f, if (ui.isDark) 0.22f else 0.90f),
-                                Color.hsl(player.currentTrack?.hue2 ?: (ui.accentHue + 42f), 0.58f, if (ui.isDark) 0.14f else 0.96f),
+                                playerGlowTop,
+                                playerGlowBottom,
                                 bgColor
                             )
                         )

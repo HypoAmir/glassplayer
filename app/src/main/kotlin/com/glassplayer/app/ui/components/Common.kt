@@ -48,6 +48,81 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 
 @Composable
+fun rememberArtworkColors(
+    artworkUri: String?,
+    fallbackHue: Float,
+    secondFallbackHue: Float
+): Pair<Color, Color> {
+    val context = LocalContext.current
+    val fallback = Color.hsl(fallbackHue, 0.68f, 0.48f) to
+        Color.hsl(secondFallbackHue, 0.62f, 0.36f)
+
+    val palette by produceState(initialValue = fallback, artworkUri, fallbackHue, secondFallbackHue) {
+        value = fallback
+        if (!artworkUri.isNullOrBlank()) {
+            value = withContext(Dispatchers.IO) {
+                runCatching {
+                    val bitmap = context.contentResolver.openInputStream(Uri.parse(artworkUri))?.use { stream ->
+                        val options = BitmapFactory.Options().apply { inSampleSize = 16 }
+                        BitmapFactory.decodeStream(stream, null, options)
+                    } ?: return@runCatching fallback
+
+                    try {
+                        var red = 0.0
+                        var green = 0.0
+                        var blue = 0.0
+                        var weightSum = 0.0
+                        val stepX = (bitmap.width / 32).coerceAtLeast(1)
+                        val stepY = (bitmap.height / 32).coerceAtLeast(1)
+                        for (y in 0 until bitmap.height step stepY) {
+                            for (x in 0 until bitmap.width step stepX) {
+                                val pixel = bitmap.getPixel(x, y)
+                                val r = android.graphics.Color.red(pixel) / 255.0
+                                val g = android.graphics.Color.green(pixel) / 255.0
+                                val b = android.graphics.Color.blue(pixel) / 255.0
+                                val hsv = FloatArray(3)
+                                android.graphics.Color.RGBToHSV(
+                                    (r * 255).toInt(), (g * 255).toInt(), (b * 255).toInt(), hsv
+                                )
+                                if (hsv[2] < 0.12f || hsv[2] > 0.96f) continue
+                                val weight = 0.25 + hsv[1].toDouble()
+                                red += r * weight
+                                green += g * weight
+                                blue += b * weight
+                                weightSum += weight
+                            }
+                        }
+                        if (weightSum <= 0.0) fallback else {
+                            val dominant = Color(
+                                (red / weightSum).toFloat().coerceIn(0f, 1f),
+                                (green / weightSum).toFloat().coerceIn(0f, 1f),
+                                (blue / weightSum).toFloat().coerceIn(0f, 1f)
+                            )
+                            val hsv = FloatArray(3)
+                            android.graphics.Color.RGBToHSV(
+                                (dominant.red * 255).toInt(),
+                                (dominant.green * 255).toInt(),
+                                (dominant.blue * 255).toInt(),
+                                hsv
+                            )
+                            val companion = Color.hsl(
+                                (hsv[0] + 34f) % 360f,
+                                (hsv[1] * 0.82f).coerceIn(0.35f, 0.85f),
+                                (hsv[2] * 0.72f).coerceIn(0.22f, 0.58f)
+                            )
+                            dominant to companion
+                        }
+                    } finally {
+                        bitmap.recycle()
+                    }
+                }.getOrDefault(fallback)
+            }
+        }
+    }
+    return palette
+}
+
+@Composable
 fun CoverArt(
     hue1: Float,
     hue2: Float,
