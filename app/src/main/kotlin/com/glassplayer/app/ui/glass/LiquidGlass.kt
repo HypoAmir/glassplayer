@@ -119,7 +119,8 @@ half4 main(float2 fragCoord) {
                                       : mix(half3(0.04, 0.04, 0.06), half3(tint), 0.12);
             col = mix(col, veil, va);
         }
-        return half4(clamp(col, 0.0, 1.0) * al, al);
+        col += half3(lightM > 0.5 ? -0.04 : 0.055);
+    return half4(clamp(col, 0.0, 1.0) * al, al);
     }
 
     float sk = max(rd * 0.720, bw * 0.9);
@@ -173,6 +174,7 @@ half4 main(float2 fragCoord) {
     col += half3(pow(max(dot(N, normalize(float3(-L.xy, 0.45))), 0.0), 6.0)
         * (1.0 - ed) * 0.28 * cst * (isD > 0.5 ? 1.0 : 0.4));
 
+    col += half3(lightM > 0.5 ? -0.04 : 0.055);
     return half4(clamp(col, 0.0, 1.0) * al, al);
 }
 """.trimIndent()

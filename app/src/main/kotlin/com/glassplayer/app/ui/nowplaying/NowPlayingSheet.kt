@@ -4,6 +4,21 @@ import com.glassplayer.app.ui.theme.LocalAccent
 import com.glassplayer.app.ui.theme.LocalDim
 import com.glassplayer.app.ui.theme.LocalRail
 import com.glassplayer.app.ui.theme.LocalTx
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.graphics.graphicsLayer
+import com.glassplayer.app.ui.components.staggerIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -107,36 +122,86 @@ fun NowPlayingSheet(
             )
         }
 
-        if (!showQueue) {
-            // Artwork
-            Box(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                CoverArt(
-                    hue1 = track.hue1,
-                    hue2 = track.hue2,
-                    size = 280.dp,
-                    rounded = 22.dp
+        androidx.compose.animation.AnimatedContent(
+            targetState = showQueue,
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth(),
+            transitionSpec = {
+                (androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(280, 90)) +
+                    androidx.compose.animation.scaleIn(
+                        androidx.compose.animation.core.spring(0.8f, androidx.compose.animation.core.Spring.StiffnessLow),
+                        initialScale = 0.88f
+                    )) togetherWith
+                    (androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(160)) +
+                        androidx.compose.animation.scaleOut(
+                            androidx.compose.animation.core.tween(220), targetScale = 0.9f
+                        ))
+            },
+            label = "artQueue"
+        ) { queueMode ->
+            if (!queueMode) {
+                // Artwork: breathes while playing, floats gently, swipes when the track changes
+                val breathe by animateFloatAsState(
+                    targetValue = if (player.isPlaying) 1f else 0.84f,
+                    animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessLow),
+                    label = "breathe"
                 )
-            }
-        } else {
-            // Queue
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                itemsIndexed(player.queue) { idx, t ->
-                    TrackRow(
-                        track = t,
-                        isEn = isEn,
-                        isSelected = idx == player.currentIndex,
-                        isDark = isDark,
-                        optics = optics,
-                        onClick = { onTrackInQueue(idx) }
-                    )
+                val inf = rememberInfiniteTransition(label = "float")
+                val floatY by inf.animateFloat(
+                    initialValue = -7f,
+                    targetValue = 7f,
+                    animationSpec = infiniteRepeatable(
+                        tween(2800, easing = FastOutSlowInEasing),
+                        RepeatMode.Reverse
+                    ),
+                    label = "floatY"
+                )
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    androidx.compose.animation.AnimatedContent(
+                        targetState = track.id,
+                        transitionSpec = {
+                            (androidx.compose.animation.slideInHorizontally(
+                                spring(0.8f, Spring.StiffnessLow)
+                            ) { it } + androidx.compose.animation.fadeIn() +
+                                androidx.compose.animation.scaleIn(initialScale = 0.75f)) togetherWith
+                                (androidx.compose.animation.slideOutHorizontally(tween(300)) { -it } +
+                                    androidx.compose.animation.fadeOut(tween(200)) +
+                                    androidx.compose.animation.scaleOut(targetScale = 0.75f))
+                        },
+                        label = "artSwap"
+                    ) { id ->
+                        val t = SampleData.tracks.getOrNull(id) ?: track
+                        CoverArt(
+                            hue1 = t.hue1,
+                            hue2 = t.hue2,
+                            size = 280.dp,
+                            rounded = 22.dp,
+                            modifier = Modifier.graphicsLayer {
+                                scaleX = breathe
+                                scaleY = breathe
+                                translationY = floatY * ((breathe - 0.84f) / 0.16f) * density.density
+                            }
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    itemsIndexed(player.queue) { idx, t ->
+                        TrackRow(
+                            track = t,
+                            isEn = isEn,
+                            isSelected = idx == player.currentIndex,
+                            isDark = isDark,
+                            optics = optics,
+                            playing = player.isPlaying,
+                            modifier = Modifier.staggerIn(idx.coerceAtMost(8), 40),
+                            onClick = { onTrackInQueue(idx) }
+                        )
+                    }
                 }
             }
         }
@@ -146,20 +211,33 @@ fun NowPlayingSheet(
             Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    track.title(isEn),
-                    color = LocalTx.current,
-                    fontWeight = FontWeight.ExtraBold,
-                    fontSize = 23.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    track.artist(isEn),
-                    color = LocalDim.current,
-                    fontSize = 14.sp
-                )
+            androidx.compose.animation.AnimatedContent(
+                targetState = track.id,
+                modifier = Modifier.weight(1f),
+                transitionSpec = {
+                    (androidx.compose.animation.slideInVertically(tween(320)) { it / 2 } +
+                        androidx.compose.animation.fadeIn(tween(260, 60))) togetherWith
+                        (androidx.compose.animation.slideOutVertically(tween(240)) { -it / 2 } +
+                            androidx.compose.animation.fadeOut(tween(160)))
+                },
+                label = "titleSwap"
+            ) { id ->
+                val tr = SampleData.tracks.getOrNull(id) ?: track
+                Column(Modifier.fillMaxWidth()) {
+                    Text(
+                        tr.title(isEn),
+                        color = LocalTx.current,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 23.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        tr.artist(isEn),
+                        color = LocalDim.current,
+                        fontSize = 14.sp
+                    )
+                }
             }
             GlassIconButton(
                 icon = if (track.id in player.liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
@@ -175,13 +253,34 @@ fun NowPlayingSheet(
             (player.positionMs.toFloat() / player.durationMs).coerceIn(0f, 1f)
         else 0f
 
+        var dragging by remember { mutableStateOf(false) }
+        val shownProgress by animateFloatAsState(
+            targetValue = progress,
+            animationSpec = if (dragging) snap() else tween(280, easing = LinearEasing),
+            label = "seekProgress"
+        )
+        val knob by animateDpAsState(
+            targetValue = if (dragging) 48.dp else 36.dp,
+            animationSpec = spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium),
+            label = "knob"
+        )
+        val barH by animateDpAsState(
+            targetValue = if (dragging) 12.dp else 8.dp,
+            animationSpec = spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMedium),
+            label = "barH"
+        )
+
         Column(Modifier.padding(horizontal = 4.dp)) {
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(40.dp)
                     .pointerInput(player.durationMs) {
-                        detectDragGestures { change, _ ->
+                        detectDragGestures(
+                            onDragStart = { dragging = true },
+                            onDragEnd = { dragging = false },
+                            onDragCancel = { dragging = false }
+                        ) { change, _ ->
                             val w = size.width.toFloat()
                             if (w > 0 && player.durationMs > 0) {
                                 val p = (change.position.x / w).coerceIn(0f, 1f)
@@ -196,23 +295,23 @@ fun NowPlayingSheet(
                     Modifier
                         .align(Alignment.CenterStart)
                         .fillMaxWidth()
-                        .height(8.dp)
-                        .clip(RoundedCornerShape(4.dp))
+                        .height(barH)
+                        .clip(RoundedCornerShape(6.dp))
                         .background(LocalRail.current)
                 ) {
                     Box(
                         Modifier
                             .fillMaxHeight()
-                            .fillMaxWidth(progress)
+                            .fillMaxWidth(shownProgress)
                             .background(LocalTx.current)
                     )
                 }
                 Box(
                     Modifier
                         .align(Alignment.CenterStart)
-                        .offset(x = trackWidth * progress - 18.dp)
-                        .size(36.dp)
-                        .liquidGlass(optics, 18.dp, isDark)
+                        .offset(x = trackWidth * shownProgress - knob / 2)
+                        .size(knob)
+                        .liquidGlass(optics, knob / 2, isDark, type = 1f, zoom = 1.12f, veil = 0f)
                 )
             }
             Row(

@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -81,6 +82,8 @@ fun MiniPlayer(
                 }
             }
 
+            EqualizerBars(playing = player.isPlaying, color = LocalAccent.current)
+
             GlassIconButton(
                 icon = if (track.id in player.liked) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
                 onClick = onLike,
@@ -100,9 +103,14 @@ fun MiniPlayer(
         }
 
         // Progress bar
-        val progress = if (player.durationMs > 0) {
+        val rawProgress = if (player.durationMs > 0) {
             (player.positionMs.toFloat() / player.durationMs).coerceIn(0f, 1f)
         } else 0f
+        val progress by androidx.compose.animation.core.animateFloatAsState(
+            targetValue = rawProgress,
+            animationSpec = androidx.compose.animation.core.tween(280, easing = androidx.compose.animation.core.LinearEasing),
+            label = "miniProgress"
+        )
 
         Box(
             modifier = Modifier

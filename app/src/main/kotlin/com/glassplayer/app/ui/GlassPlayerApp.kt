@@ -5,6 +5,30 @@ import com.glassplayer.app.ui.theme.LocalDim
 import com.glassplayer.app.ui.theme.LocalRail
 import com.glassplayer.app.ui.theme.LocalTx
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
+import com.glassplayer.app.ui.theme.AccentDark
+import com.glassplayer.app.ui.theme.AccentLight
+import com.glassplayer.app.ui.theme.DimDark
+import com.glassplayer.app.ui.theme.DimLight
+import com.glassplayer.app.ui.theme.RailDark
+import com.glassplayer.app.ui.theme.RailLight
+import com.glassplayer.app.ui.theme.TxDark
+import com.glassplayer.app.ui.theme.TxLight
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -51,77 +75,83 @@ fun GlassPlayerApp(vm: AppViewModel = viewModel()) {
     val isEn = ui.language == AppLanguage.EN
     val backdrop = rememberBackdropStore()
 
-    // Keep real backdrop bitmap in sync (like web paintBg)
-    val title = player.currentTrack?.title(isEn) ?: ""
+    // Theme colours glide between dark and light instead of snapping.
+    val colorSpec = tween<Color>(450)
+    val bgColor by animateColorAsState(if (ui.isDark) Color.Black else Color(0xFFF2F3FA), colorSpec, label = "bg")
+    val txColor by animateColorAsState(if (ui.isDark) TxDark else TxLight, colorSpec, label = "tx")
+    val dimColor by animateColorAsState(if (ui.isDark) DimDark else DimLight, colorSpec, label = "dim")
+    val accentColor by animateColorAsState(if (ui.isDark) AccentDark else AccentLight, colorSpec, label = "accent")
+    val railColor by animateColorAsState(if (ui.isDark) RailDark else RailLight, colorSpec, label = "rail")
+
+    // The glass refracts this flat backdrop bitmap; keep it in step with the animated colour.
     androidx.compose.runtime.LaunchedEffect(
-        ui.isDark, ui.accentHue, player.currentTrack?.id, title, backdrop.screenWidthPx, backdrop.screenHeightPx
+        bgColor, ui.isDark, backdrop.screenWidthPx, backdrop.screenHeightPx
     ) {
         if (backdrop.screenWidthPx > 1f) {
             backdrop.paint(
                 isDark = ui.isDark,
                 accentHue = ui.accentHue,
                 track = player.currentTrack,
-                title = title
+                title = "",
+                bgColor = bgColor.toArgb()
             )
         }
     }
 
-    // Fallback solid gradient while bitmap warms up
-    val bgHue = player.currentTrack?.hue1 ?: ui.accentHue
-    val bgBrush = if (ui.isDark) {
-        Brush.linearGradient(
-            colors = listOf(
-                Color.hsl(bgHue % 360f, 0.55f, 0.09f),
-                Color.hsl(ui.accentHue % 360f, 0.50f, 0.04f)
-            )
-        )
-    } else {
-        Brush.linearGradient(
-            colors = listOf(
-                Color.hsl(bgHue % 360f, 0.70f, 0.88f),
-                Color.hsl(ui.accentHue % 360f, 0.60f, 0.94f)
-            )
-        )
-    }
-
     CompositionLocalProvider(
         LocalBackdrop provides backdrop,
-        com.glassplayer.app.ui.theme.LocalTx provides (if (ui.isDark) com.glassplayer.app.ui.theme.TxDark else com.glassplayer.app.ui.theme.TxLight),
-        com.glassplayer.app.ui.theme.LocalDim provides (if (ui.isDark) com.glassplayer.app.ui.theme.DimDark else com.glassplayer.app.ui.theme.DimLight),
-        com.glassplayer.app.ui.theme.LocalAccent provides (if (ui.isDark) com.glassplayer.app.ui.theme.AccentDark else com.glassplayer.app.ui.theme.AccentLight),
-        com.glassplayer.app.ui.theme.LocalRail provides (if (ui.isDark) com.glassplayer.app.ui.theme.RailDark else com.glassplayer.app.ui.theme.RailLight)
+        com.glassplayer.app.ui.theme.LocalTx provides txColor,
+        com.glassplayer.app.ui.theme.LocalDim provides dimColor,
+        com.glassplayer.app.ui.theme.LocalAccent provides accentColor,
+        com.glassplayer.app.ui.theme.LocalRail provides railColor
     ) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(bgBrush)
+            .background(bgColor)
             .onSizeChanged { sz ->
                 backdrop.ensureSize(sz.width, sz.height)
                 backdrop.paint(
                     isDark = ui.isDark,
                     accentHue = ui.accentHue,
                     track = player.currentTrack,
-                    title = title
+                    title = "",
+                    bgColor = bgColor.toArgb()
                 )
             }
     ) {
-        // Visible backdrop layer (same bitmap the glass refracts) — mirrors web #bg canvas
-        val bmp = backdrop.bitmap
-        if (bmp != null && !bmp.isRecycled) {
-            Image(
-                bitmap = bmp.asImageBitmap(),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.FillBounds
-            )
+        // Main content: stays composed under the player sheet so it can recede (depth effect)
+        val sheetDepth by animateFloatAsState(
+            targetValue = if (ui.showNowPlaying) 1f else 0f,
+            animationSpec = spring(dampingRatio = 0.85f, stiffness = Spring.StiffnessLow),
+            label = "sheetDepth"
+        )
+        val rtl = LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+        val screenKey = when {
+            ui.showSettings -> 100
+            ui.selectedPlaylistId != null -> 200 + ui.selectedPlaylistId!!
+            else -> ui.currentTab
         }
-
-        // Main content
-        if (!ui.showNowPlaying) {
-            Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
-                Box(Modifier.weight(1f)) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .graphicsLayer {
+                    val k = 1f - 0.08f * sheetDepth
+                    scaleX = k
+                    scaleY = k
+                    alpha = 1f - 0.6f * sheetDepth
+                }
+        ) {
+            Box(Modifier.weight(1f)) {
+                AnimatedContent(
+                    targetState = screenKey,
+                    transitionSpec = { screenTransition(initialState, targetState, rtl) },
+                    label = "screen"
+                ) { key ->
                     when {
-                        ui.showSettings -> SettingsScreen(
+                        key == 100 -> SettingsScreen(
                             language = ui.language,
                             isDark = ui.isDark,
                             accentHue = ui.accentHue,
@@ -132,8 +162,8 @@ fun GlassPlayerApp(vm: AppViewModel = viewModel()) {
                             onAccent = vm::setAccent,
                             onOptics = vm::updateOptics
                         )
-                        ui.selectedPlaylistId != null -> {
-                            val pl = SampleData.playlists[ui.selectedPlaylistId!!]
+                        key >= 200 -> {
+                            val pl = SampleData.playlists[key - 200]
                             PlaylistScreen(
                                 playlist = pl,
                                 language = ui.language,
@@ -148,7 +178,7 @@ fun GlassPlayerApp(vm: AppViewModel = viewModel()) {
                                 }
                             )
                         }
-                        ui.currentTab == 0 -> HomeScreen(
+                        key == 0 -> HomeScreen(
                             language = ui.language,
                             isDark = ui.isDark,
                             optics = ui.optics,
@@ -170,20 +200,20 @@ fun GlassPlayerApp(vm: AppViewModel = viewModel()) {
                                 vm.showToast(Strings.t(ui.language, "tPod"))
                             }
                         )
-                        ui.currentTab == 1 -> SearchScreen(
+                        key == 1 -> SearchScreen(
                             language = ui.language,
                             isDark = ui.isDark,
                             optics = ui.optics,
                             query = ui.searchQuery,
                             results = vm.searchResults(),
                             currentTrackId = player.currentTrack?.id,
+                            isPlaying = player.isPlaying,
                             onQueryChange = vm::setSearchQuery,
                             onClear = { vm.setSearchQuery("") },
                             onTrackClick = { track, list ->
                                 vm.playTrack(track, list, -1)
                             },
                             onCategory = { id ->
-                                // open a related playlist
                                 val plId = 1 + (id % 5)
                                 vm.openPlaylist(plId)
                             }
@@ -203,47 +233,59 @@ fun GlassPlayerApp(vm: AppViewModel = viewModel()) {
                         )
                     }
                 }
+            }
 
-                // Mini player
-                if (player.currentTrack != null && !ui.showSettings) {
-                    MiniPlayer(
-                        player = player,
-                        isEn = isEn,
-                        isDark = ui.isDark,
-                        optics = ui.optics,
-                        onOpen = vm::openNowPlaying,
-                        onPlayPause = vm::togglePlayPause,
-                        onLike = { player.currentTrack?.id?.let(vm::toggleLike) },
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
-                    )
-                }
+            // Mini player rises in with a spring the first time a track starts
+            AnimatedVisibility(
+                visible = player.currentTrack != null && !ui.showSettings,
+                enter = slideInVertically(spring(0.7f, Spring.StiffnessLow)) { it } +
+                    fadeIn(tween(250)) + scaleIn(spring(0.7f, Spring.StiffnessLow), initialScale = 0.88f),
+                exit = slideOutVertically(tween(260)) { it } + fadeOut(tween(200))
+            ) {
+                MiniPlayer(
+                    player = player,
+                    isEn = isEn,
+                    isDark = ui.isDark,
+                    optics = ui.optics,
+                    onOpen = vm::openNowPlaying,
+                    onPlayPause = vm::togglePlayPause,
+                    onLike = { player.currentTrack?.id?.let(vm::toggleLike) },
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                )
+            }
 
-                // Bottom nav
-                if (!ui.showSettings && ui.selectedPlaylistId == null) {
-                    BottomNav(
-                        currentTab = ui.currentTab,
-                        language = ui.language,
-                        isDark = ui.isDark,
-                        optics = ui.optics,
-                        onTabSelected = vm::selectTab,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                    )
-                }
+            // Bottom nav slides away on detail screens
+            AnimatedVisibility(
+                visible = !ui.showSettings && ui.selectedPlaylistId == null,
+                enter = slideInVertically(spring(0.75f, Spring.StiffnessMediumLow)) { it } + fadeIn(tween(220)),
+                exit = slideOutVertically(tween(240)) { it } + fadeOut(tween(160))
+            ) {
+                BottomNav(
+                    currentTab = ui.currentTab,
+                    language = ui.language,
+                    isDark = ui.isDark,
+                    optics = ui.optics,
+                    onTabSelected = vm::selectTab,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                )
             }
         }
 
-        // Now playing full sheet
+        // Now playing sheet: springs up over the receding app
         AnimatedVisibility(
             visible = ui.showNowPlaying,
-            enter = slideInVertically { it } + fadeIn(),
-            exit = slideOutVertically { it } + fadeOut()
+            enter = slideInVertically(spring(0.82f, Spring.StiffnessLow)) { it } +
+                fadeIn(tween(200)) + scaleIn(spring(0.9f, Spring.StiffnessLow), initialScale = 0.92f),
+            exit = slideOutVertically(tween(320)) { it } + fadeOut(tween(220)) +
+                scaleOut(tween(320), targetScale = 0.94f)
         ) {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(bgBrush)
+                    .background(bgColor)
                     .statusBarsPadding()
                     .navigationBarsPadding()
+                    .pointerInput(Unit) {}
             ) {
                 NowPlayingSheet(
                     player = player,
@@ -270,16 +312,24 @@ fun GlassPlayerApp(vm: AppViewModel = viewModel()) {
             }
         }
 
-        // Toast
-        ui.toast?.let { msg ->
+        // Toast pops with a bouncy scale
+        val lastToast = remember { arrayOfNulls<String>(1) }
+        ui.toast?.let { lastToast[0] = it }
+        AnimatedVisibility(
+            visible = ui.toast != null,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 180.dp),
+            enter = slideInVertically(spring(0.55f, Spring.StiffnessMedium)) { it } +
+                fadeIn(tween(150)) + scaleIn(spring(0.5f, Spring.StiffnessMedium), initialScale = 0.6f),
+            exit = fadeOut(tween(200)) + scaleOut(tween(200), targetScale = 0.85f)
+        ) {
             Box(
                 Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 180.dp)
-                    .liquidGlass(ui.optics, 30.dp, ui.isDark)
+                    .liquidGlass(ui.optics, 30.dp, ui.isDark, type = 1f, veil = 0f)
                     .padding(horizontal = 22.dp, vertical = 12.dp)
             ) {
-                Text(msg, color = LocalTx.current, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text(lastToast[0] ?: "", color = LocalTx.current, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
             }
         }
     }
@@ -289,4 +339,28 @@ fun GlassPlayerApp(vm: AppViewModel = viewModel()) {
     BackHandler(enabled = ui.showSettings) { vm.closeSettings() }
     BackHandler(enabled = ui.selectedPlaylistId != null) { vm.closePlaylist() }
     } // CompositionLocalProvider
+}
+
+private fun screenTransition(a: Int, b: Int, rtl: Boolean): ContentTransform {
+    return when {
+        b >= 100 && a < 100 ->
+            (fadeIn(tween(300, 80)) +
+                scaleIn(spring(0.8f, Spring.StiffnessMediumLow), initialScale = 0.9f) +
+                slideInVertically(spring(0.85f, Spring.StiffnessMediumLow)) { it / 10 }) togetherWith
+                (fadeOut(tween(180)) + scaleOut(tween(300), targetScale = 0.94f))
+        b < 100 && a >= 100 ->
+            (fadeIn(tween(300, 60)) + scaleIn(tween(360), initialScale = 1.07f)) togetherWith
+                (fadeOut(tween(200)) + scaleOut(tween(320), targetScale = 0.88f) +
+                    slideOutVertically(tween(320)) { it / 10 })
+        b >= 100 ->
+            (fadeIn(tween(260, 60)) + scaleIn(tween(300), initialScale = 0.94f)) togetherWith
+                (fadeOut(tween(160)) + scaleOut(tween(260), targetScale = 1.04f))
+        else -> {
+            val dir = (if (b > a) 1 else -1) * (if (rtl) -1 else 1)
+            (slideInHorizontally(spring(0.85f, Spring.StiffnessLow)) { (it * 0.35f).toInt() * dir } +
+                fadeIn(tween(280, 60)) + scaleIn(tween(320), initialScale = 0.93f)) togetherWith
+                (slideOutHorizontally(tween(320)) { -(it * 0.25f).toInt() * dir } +
+                    fadeOut(tween(160)) + scaleOut(tween(320), targetScale = 0.93f))
+        }
+    }.using(SizeTransform(clip = false))
 }

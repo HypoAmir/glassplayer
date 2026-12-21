@@ -16,6 +16,8 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.glassplayer.app.ui.components.bouncyClick
+import com.glassplayer.app.ui.components.staggerIn
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -77,6 +79,7 @@ fun SettingsScreen(
 
         Column(
             modifier = Modifier
+                .staggerIn(1)
                 .fillMaxWidth()
                 .liquidGlass(optics, 28.dp, isDark)
                 .padding(20.dp),
@@ -115,8 +118,8 @@ fun SettingsScreen(
                         modifier = Modifier
                             .padding(6.dp)
                             .size(44.dp)
-                            .liquidGlass(optics, 22.dp, isDark)
-                            .clickable { onAccent(h) },
+                            .bouncyClick { onAccent(h) }
+                            .liquidGlass(optics, 22.dp, isDark),
                         contentAlignment = Alignment.Center
                     ) {
                         Box(

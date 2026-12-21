@@ -15,6 +15,7 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.graphicsLayer
@@ -60,14 +61,15 @@ fun TrackRow(
     isDark: Boolean,
     optics: GlassOptics,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    playing: Boolean = true
 ) {
     val accent = LocalAccent.current
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .bouncyClick(onClick)
             .liquidGlass(optics, 18.dp, isDark)
-            .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -90,6 +92,7 @@ fun TrackRow(
                 overflow = TextOverflow.Ellipsis
             )
         }
+        if (isSelected) EqualizerBars(playing = playing, color = accent)
         Text(
             Strings.formatTime(track.durationSec, isEn),
             color = LocalDim.current,
@@ -113,16 +116,31 @@ fun GlassIconButton(
         modifier = modifier
             .size(size)
             .glassLift(selected)
-            .liquidGlass(optics, size / 2, isDark, selected = selected, type = 1f, veil = 0f)
-            .clickable(onClick = onClick),
+            .bouncyClick(onClick)
+            .liquidGlass(optics, size / 2, isDark, selected = selected, type = 1f, veil = 0f),
         contentAlignment = Alignment.Center
     ) {
-        Icon(
-            icon,
-            contentDescription = contentDescription,
-            tint = if (selected) LocalAccent.current else LocalTx.current,
-            modifier = Modifier.size(22.dp)
-        )
+        val tintC = if (selected) LocalAccent.current else LocalTx.current
+        androidx.compose.animation.AnimatedContent(
+            targetState = icon,
+            transitionSpec = {
+                (androidx.compose.animation.scaleIn(
+                    androidx.compose.animation.core.spring(0.5f, androidx.compose.animation.core.Spring.StiffnessMedium),
+                    initialScale = 0.3f
+                ) + androidx.compose.animation.fadeIn(androidx.compose.animation.core.tween(140))) togetherWith
+                    (androidx.compose.animation.scaleOut(
+                        androidx.compose.animation.core.tween(120), targetScale = 0.3f
+                    ) + androidx.compose.animation.fadeOut(androidx.compose.animation.core.tween(100)))
+            },
+            label = "iconSwap"
+        ) { ic ->
+            Icon(
+                ic,
+                contentDescription = contentDescription,
+                tint = tintC,
+                modifier = Modifier.size(22.dp)
+            )
+        }
     }
 }
 
@@ -138,8 +156,8 @@ fun Chip(
         modifier = Modifier
             .height(38.dp)
             .glassLift(selected)
+            .bouncyClick(onClick)
             .liquidGlass(optics, 20.dp, isDark, selected = selected, type = 1f, veil = 0f)
-            .clickable(onClick = onClick)
             .padding(horizontal = 18.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -177,8 +195,8 @@ fun PlaylistTile(
         modifier = Modifier
             .height(58.dp)
             .fillMaxWidth()
+            .bouncyClick(onClick)
             .liquidGlass(optics, 18.dp, isDark)
-            .clickable(onClick = onClick)
             .padding(horizontal = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -204,14 +222,15 @@ fun PlaylistCard(
     hue2: Float,
     optics: GlassOptics,
     isDark: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = Modifier
+        modifier = modifier
             .width(146.dp)
             .height(200.dp)
+            .bouncyClick(onClick)
             .liquidGlass(optics, 26.dp, isDark)
-            .clickable(onClick = onClick)
             .padding(top = 16.dp, start = 10.dp, end = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -243,18 +262,19 @@ fun ArtistDisc(
     hue: Float,
     optics: GlassOptics,
     isDark: Boolean,
-    onClick: () -> Unit
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.width(112.dp)
+        modifier = modifier.width(112.dp)
     ) {
         Box(
             modifier = Modifier
                 .size(112.dp)
-                .liquidGlass(optics, 56.dp, isDark)
-                .clickable(onClick = onClick),
+                .bouncyClick(onClick)
+                .liquidGlass(optics, 56.dp, isDark),
             contentAlignment = Alignment.Center
         ) {
             Box(

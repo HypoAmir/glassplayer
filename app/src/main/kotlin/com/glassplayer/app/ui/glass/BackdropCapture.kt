@@ -54,7 +54,8 @@ class BackdropStore {
         accentHue: Float,
         track: Track?,
         title: String,
-        artRect: android.graphics.RectF? = null
+        artRect: android.graphics.RectF? = null,
+        bgColor: Int? = null
     ) {
         val bmp = bitmap ?: return
         val c = AndroidCanvas(bmp)
@@ -74,61 +75,12 @@ class BackdropStore {
         val h1 = track?.hue1 ?: accentHue
         val h2 = track?.hue2 ?: (accentHue + 40f)
 
-        val lg = LinearGradient(
-            0f, 0f, W, H,
-            hs(h1, if (isDark) 0.55f else 0.70f, if (isDark) 0.09f else 0.88f),
-            hs(accentHue, if (isDark) 0.50f else 0.60f, if (isDark) 0.04f else 0.94f),
-            Shader.TileMode.CLAMP
-        )
         val p = Paint(Paint.ANTI_ALIAS_FLAG)
-        p.shader = lg
-        c.drawRect(0f, 0f, W, H, p)
-        p.shader = null
-
-        fun blob(cx: Float, cy: Float, r: Float, color: Int) {
-            val g = RadialGradient(cx, cy, r, color, android.graphics.Color.TRANSPARENT, Shader.TileMode.CLAMP)
-            p.shader = g
-            c.drawRect(cx - r, cy - r, cx + r, cy + r, p)
-            p.shader = null
-        }
-        blob(W * 0.1f, H * 0.14f, W * 0.95f, hs(h1, 0.95f, if (isDark) 0.36f else 0.72f, 0.9f))
-        blob(W * 0.98f, H * 0.5f, W * 0.85f, hs(h2, 0.95f, if (isDark) 0.32f else 0.70f, 0.9f))
-        blob(W * 0.2f, H * 0.96f, W * 0.95f, hs(accentHue, 0.90f, if (isDark) 0.34f else 0.76f, 0.9f))
-
-        p.style = Paint.Style.STROKE
-        p.strokeWidth = 2f * (W / 400f)
-        p.color = if (isDark) android.graphics.Color.argb(13, 255, 255, 255)
-        else android.graphics.Color.argb(13, 20, 24, 60)
-        var i = -H
-        while (i < W) {
-            c.drawLine(i, 0f, i + H * 0.6f, H, p)
-            i += 44f * (W / 400f)
-        }
-
-        p.strokeWidth = 1f * (W / 400f)
-        val cx = W * 0.5f
-        val cy = H * 0.36f
-        for (q in 1..14) {
-            c.drawCircle(cx, cy, q * 26f * (W / 400f), p)
-        }
-
-        p.style = Paint.Style.FILL
-        p.textAlign = Paint.Align.CENTER
-        p.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-        p.textSize = min(W * 0.28f, 140f * (W / 400f))
-        p.color = if (isDark) android.graphics.Color.argb(12, 255, 255, 255)
-        else android.graphics.Color.argb(12, 20, 24, 60)
-        val t = title.ifEmpty { " " }
-        for (f in listOf(0.2f, 0.58f, 0.92f)) {
-            c.drawText(t, W / 2f, H * f, p)
-        }
-        p.style = Paint.Style.STROKE
-        p.strokeWidth = 2f
-        p.color = if (isDark) android.graphics.Color.argb(34, 255, 255, 255)
-        else android.graphics.Color.argb(30, 20, 24, 60)
-        for (f in listOf(0.2f, 0.58f, 0.92f)) {
-            c.drawText(t, W / 2f, H * f, p)
-        }
+        // Plain backdrop: pure black in dark mode, soft white in light mode. No texts, rings or lines.
+        c.drawColor(
+            bgColor ?: if (isDark) android.graphics.Color.BLACK
+            else android.graphics.Color.rgb(242, 243, 250)
+        )
 
         artRect?.let { r ->
             val ag = LinearGradient(

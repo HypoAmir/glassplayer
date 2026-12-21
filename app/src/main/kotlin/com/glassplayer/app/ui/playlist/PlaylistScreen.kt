@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.glassplayer.app.ui.components.staggerIn
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -72,10 +73,12 @@ fun PlaylistScreen(
             hue2 = playlist.hue2,
             size = 200.dp,
             rounded = 22.dp,
-            modifier = Modifier.align(Alignment.CenterHorizontally)
+            modifier = Modifier
+                .align(Alignment.CenterHorizontally)
+                .staggerIn(0)
         )
 
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.staggerIn(1)) {
             Text(
                 playlist.name(isEn),
                 color = LocalTx.current,
@@ -98,11 +101,12 @@ fun PlaylistScreen(
         }
 
         Row(
+            modifier = Modifier.staggerIn(2),
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             GlassIconButton(
-                icon = Icons.Filled.PlayArrow,
+                icon = if (player.isPlaying && player.playlistId == playlist.id) Icons.Filled.Pause else Icons.Filled.PlayArrow,
                 onClick = onPlay,
                 optics = optics,
                 isDark = isDark,
@@ -133,13 +137,15 @@ fun PlaylistScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(bottom = 24.dp)
             ) {
-                itemsIndexed(tracks) { _, track ->
+                itemsIndexed(tracks) { i, track ->
                     TrackRow(
                         track = track,
                         isEn = isEn,
                         isSelected = track.id == player.currentTrack?.id,
                         isDark = isDark,
                         optics = optics,
+                        playing = player.isPlaying,
+                        modifier = Modifier.staggerIn(i.coerceAtMost(8), 40),
                         onClick = { onTrackClick(track, tracks) }
                     )
                 }

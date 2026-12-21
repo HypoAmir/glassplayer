@@ -12,6 +12,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -54,7 +62,7 @@ fun HomeScreen(
     ) {
         // Header
         Row(
-            Modifier.fillMaxWidth(),
+            Modifier.fillMaxWidth().staggerIn(0),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -82,7 +90,7 @@ fun HomeScreen(
         }
 
         // Filters
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.staggerIn(1), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("all", "music", "podcasts").forEachIndexed { i, key ->
                 Chip(
                     text = Strings.t(language, key),
@@ -95,16 +103,21 @@ fun HomeScreen(
         }
 
         // Quick tiles (playlists)
-        if (filter != 2) {
+        AnimatedVisibility(
+            visible = filter != 2,
+            enter = fadeIn(tween(300)) + expandVertically(spring(0.85f, Spring.StiffnessMediumLow)),
+            exit = fadeOut(tween(180)) + shrinkVertically(tween(280))
+        ) {
+          Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 val rows = SampleData.playlists.chunked(2)
-                rows.forEach { row ->
+                rows.forEachIndexed { ri, row ->
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        row.forEach { pl ->
-                            Box(Modifier.weight(1f)) {
+                        row.forEachIndexed { ci, pl ->
+                            Box(Modifier.weight(1f).staggerIn(2 + ri * 2 + ci)) {
                                 PlaylistTile(
                                     name = pl.name(isEn),
                                     hue1 = pl.hue1,
@@ -127,8 +140,9 @@ fun HomeScreen(
                 Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                SampleData.playlists.drop(1).forEach { pl ->
+                SampleData.playlists.drop(1).forEachIndexed { i, pl ->
                     PlaylistCard(
+                        modifier = Modifier.staggerIn(i + 3),
                         name = pl.name(isEn),
                         desc = pl.desc(isEn),
                         hue1 = pl.hue1,
@@ -146,9 +160,10 @@ fun HomeScreen(
                 Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                recentIds.forEach { id ->
+                recentIds.forEachIndexed { i, id ->
                     val t = SampleData.tracks[id]
                     PlaylistCard(
+                        modifier = Modifier.staggerIn(i + 4),
                         name = t.title(isEn),
                         desc = t.artist(isEn),
                         hue1 = t.hue1,
@@ -166,8 +181,9 @@ fun HomeScreen(
                 Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                SampleData.artists.forEach { ar ->
+                SampleData.artists.forEachIndexed { i, ar ->
                     ArtistDisc(
+                        modifier = Modifier.staggerIn(i + 5),
                         name = ar.name(isEn),
                         hue = ar.hue,
                         optics = optics,
@@ -176,17 +192,25 @@ fun HomeScreen(
                     )
                 }
             }
+
+          }
         }
 
         // Podcasts
-        if (filter != 1) {
+        AnimatedVisibility(
+            visible = filter != 1,
+            enter = fadeIn(tween(300)) + expandVertically(spring(0.85f, Spring.StiffnessMediumLow)),
+            exit = fadeOut(tween(180)) + shrinkVertically(tween(280))
+        ) {
+          Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             SectionTitle(Strings.t(language, "suggestedPodcasts"))
             Row(
                 Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                SampleData.podcasts.forEach { pd ->
+                SampleData.podcasts.forEachIndexed { i, pd ->
                     PlaylistCard(
+                        modifier = Modifier.staggerIn(i + 4),
                         name = pd.name(isEn),
                         desc = pd.host(isEn),
                         hue1 = pd.hue,
@@ -197,6 +221,8 @@ fun HomeScreen(
                     )
                 }
             }
+
+          }
         }
 
         Spacer(Modifier.height(20.dp))

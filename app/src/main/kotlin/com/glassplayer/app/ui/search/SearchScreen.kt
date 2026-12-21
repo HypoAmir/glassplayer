@@ -16,6 +16,8 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.glassplayer.app.ui.components.bouncyClick
+import com.glassplayer.app.ui.components.staggerIn
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -45,6 +47,7 @@ fun SearchScreen(
     query: String,
     results: List<Track>,
     currentTrackId: Int?,
+    isPlaying: Boolean = true,
     onQueryChange: (String) -> Unit,
     onClear: () -> Unit,
     onTrackClick: (Track, List<Track>) -> Unit,
@@ -64,12 +67,14 @@ fun SearchScreen(
             Strings.t(language, "search"),
             color = LocalTx.current,
             fontWeight = FontWeight.ExtraBold,
-            fontSize = 24.sp
+            fontSize = 24.sp,
+            modifier = Modifier.staggerIn(0)
         )
 
         // Search field
         Row(
             modifier = Modifier
+                .staggerIn(1)
                 .fillMaxWidth()
                 .height(56.dp)
                 .liquidGlass(optics, 22.dp, isDark)
@@ -112,18 +117,19 @@ fun SearchScreen(
             // Categories grid
             val cats = SampleData.categories
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                cats.chunked(2).forEach { row ->
+                cats.chunked(2).forEachIndexed { ri, row ->
                     Row(
                         Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        row.forEach { cat ->
+                        row.forEachIndexed { ci, cat ->
                             Box(
                                 modifier = Modifier
                                     .weight(1f)
+                                    .staggerIn(2 + ri * 2 + ci)
                                     .height(96.dp)
+                                    .bouncyClick { onCategory(cat.id) }
                                     .liquidGlass(optics, 22.dp, isDark)
-                                    .clickable { onCategory(cat.id) }
                                     .padding(18.dp)
                             ) {
                                 Text(
@@ -161,13 +167,15 @@ fun SearchScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = PaddingValues(bottom = 20.dp)
                 ) {
-                    itemsIndexed(results) { _, track ->
+                    itemsIndexed(results) { i, track ->
                         TrackRow(
                             track = track,
                             isEn = isEn,
                             isSelected = track.id == currentTrackId,
                             isDark = isDark,
                             optics = optics,
+                            playing = isPlaying,
+                            modifier = Modifier.staggerIn(i.coerceAtMost(8), 40),
                             onClick = { onTrackClick(track, results) }
                         )
                     }
