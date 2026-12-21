@@ -50,6 +50,8 @@ uniform float rpx;
 uniform float tp;
 uniform float3 tint;
 uniform float3 ld;
+uniform float2 tilt;
+uniform float hover;
 
 float smax(float a, float b, float k) {
     float h = max(k - abs(a - b), 0.0) / max(k, 0.0005);
@@ -163,17 +165,42 @@ half4 main(float2 fragCoord) {
     if (op > 0.001) col = col * half3(exp(-(1.0 - tint) * op * 2.8)) + half3(tint) * (op * 0.22);
     if (va > 0.001) col = mix(col, mix(half3(0.04, 0.04, 0.06), half3(tint), 0.12), va);
 
-    float3 L = normalize(ld);
-    float3 H = normalize(L + V);
+    // Dual-light specular model ported from the WebGL reference shader.
+    float3 L1 = normalize(ld);
+    float3 H1 = normalize(L1 + V);
+    float3 L2 = normalize(float3(-ld.x, -ld.y, ld.z * 0.75));
+    float3 H2 = normalize(L2 + V);
     float es = max(spc, mr * 0.55);
     float ef = max(fres, mr);
+    float specPow = isD > 0.5 ? 64.0 : 84.0;
+    float spec1 = pow(max(dot(N, H1), 0.0), specPow) * 1.05 * es;
+    float spec2 = pow(max(dot(N, H2), 0.0), 34.0) * 0.30 * es;
+    float ndv = max(dot(N, V), 0.0);
+    float fresnel = pow(1.0 - ndv, 3.0) * ef;
     float rm = smoothstep(0.09, 0.0, abs(ed - 0.045));
-    col += half3(pow(max(dot(N, H), 0.0), 64.0) * 1.05 * es);
-    col += half3(pow(1.0 - max(dot(N, V), 0.0), 3.0) * ef * 0.52);
-    col += half3(rm * max(eb, mr) * 0.5);
-    col += half3(pow(max(dot(N, normalize(float3(-L.xy, 0.45))), 0.0), 6.0)
-        * (1.0 - ed) * 0.28 * cst * (isD > 0.5 ? 1.0 : 0.4));
+    float lightBias = clamp(dot(N.xy, normalize(L1.xy)) * 0.5 + 0.55, 0.22, 1.15);
+    float borderGlow = max(eb, mr);
 
+    if (isD > 0.5) {
+        float outerMeniscus = smoothstep(0.08, 0.0, abs(ed - 0.06));
+        float innerMeniscus = smoothstep(0.11, 0.0, abs(ed - 0.26));
+        col += half3((outerMeniscus * 0.44 + innerMeniscus * 0.24) * ef);
+        col += half3(fresnel * 0.50);
+        col += half3(spec1 * 1.20 + spec2 * 0.50);
+        col += half3(rm * lightBias * borderGlow * 0.55);
+        float causticArc = pow(max(dot(N, normalize(float3(-L1.xy, 0.45))), 0.0), 6.0) * (1.0 - ed);
+        col += half3(mix(float3(1.0), tint, 0.25) * causticArc * 0.28 * cst);
+    } else {
+        float chamferRidge = smoothstep(0.09, 0.0, abs(ed - 0.78));
+        float outerBevel = smoothstep(0.08, 0.0, abs(ed - 0.06));
+        float glintSweep = exp(-pow((p.x * 0.75 + p.y * 0.55 - tilt.x * 0.6 - tilt.y * 0.35) * 5.0, 2.0));
+        col += half3(mix(float3(1.0), tint, 0.35) * glintSweep * (0.24 + 0.18 * hover) * es);
+        col += half3(mix(tint, float3(1.0), 0.55) * fresnel * 0.60);
+        col += half3((chamferRidge * 0.28 + outerBevel * 0.34) * borderGlow);
+        col += half3(spec1 + spec2);
+        col += half3(rm * lightBias * borderGlow * 0.48);
+    }
+    col += half3(rm * max(eb, mr) * 0.5);
     col += half3(lightM > 0.5 ? -0.04 : 0.055);
     return half4(clamp(col, 0.0, 1.0) * al, al);
 }
@@ -181,7 +208,9 @@ half4 main(float2 fragCoord) {
 
 /**
  * Liquid glass that samples the real backdrop (CompositionLocal).
- * Tracks on-screen position for correct UV mapping like the web `r` uniform.
+ * Tracks on-screen position for correct UV mapping. Optical edge, meniscus,
+ * dual-light specular and moving-glint terms are adapted from the WebGL reference:
+ * https://github.com/HM-dev3/liquid-glass/blob/main/index.html
  */
 fun Modifier.liquidGlass(
     optics: GlassOptics = GlassOptics(),
