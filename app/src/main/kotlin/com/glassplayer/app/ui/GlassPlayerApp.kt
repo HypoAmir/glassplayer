@@ -72,7 +72,8 @@ import com.glassplayer.app.ui.settings.SettingsScreen
 @Composable
 fun GlassPlayerApp(vm: AppViewModel = viewModel()) {
     val ui by vm.ui.collectAsState()
-    val player by vm.playerState.collectAsState()\n    val tracks by vm.tracks.collectAsState()
+    val player by vm.playerState.collectAsState()
+    val tracks by vm.tracks.collectAsState()
     val isEn = ui.language == AppLanguage.EN
     val backdrop = rememberBackdropStore()
 
@@ -171,6 +172,7 @@ fun GlassPlayerApp(vm: AppViewModel = viewModel()) {
                                 isDark = ui.isDark,
                                 optics = ui.optics,
                                 player = player,
+                                tracks = tracks,
                                 onBack = vm::closePlaylist,
                                 onPlay = { vm.playPlaylist(pl) },
                                 onShuffle = vm::toggleShuffle,
@@ -185,13 +187,13 @@ fun GlassPlayerApp(vm: AppViewModel = viewModel()) {
                             optics = ui.optics,
                             filter = ui.filterHome,
                             player = player,
+                            tracks = tracks,
                             onFilter = vm::setHomeFilter,
                             onOpenSettings = vm::openSettings,
                             onToggleDark = vm::setDark,
                             onOpenPlaylist = vm::openPlaylist,
                             onPlayTrack = { id ->
-                                val t = SampleData.tracks[id]
-                                vm.playTrack(t, SampleData.tracks, -1)
+                                tracks.firstOrNull { it.id == id }?.let { vm.playTrack(it, tracks, -1) }
                             },
                             onOpenArtist = { name ->
                                 vm.selectTab(1)
