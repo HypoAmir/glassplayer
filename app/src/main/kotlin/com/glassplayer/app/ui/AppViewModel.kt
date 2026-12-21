@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.glassplayer.app.data.AppLanguage
 import com.glassplayer.app.data.GlassOptics
+import com.glassplayer.app.data.LocalAudioRepository
 import com.glassplayer.app.data.Playlist
 import com.glassplayer.app.data.SampleData
 import com.glassplayer.app.data.Track
@@ -41,6 +42,9 @@ data class AppUiState(
 class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     private val playerManager = PlayerHolder.get(app)
+    private val audioRepository = LocalAudioRepository(app)
+    private val _tracks = MutableStateFlow<List<Track>>(emptyList())
+    val tracks: StateFlow<List<Track>> = _tracks.asStateFlow()
 
     val playerState: StateFlow<PlayerUiState> = playerManager.state
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PlayerUiState())
@@ -71,7 +75,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun isEn() = _ui.value.language == AppLanguage.EN
+    fun refreshLibrary() {\n        viewModelScope.launch { _tracks.value = audioRepository.loadTracks() }\n    }\n\n    fun isEn() = _ui.value.language == AppLanguage.EN
 
     fun setLanguage(lang: AppLanguage) {
         _ui.update { it.copy(language = lang) }
@@ -149,7 +153,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun playPlaylist(playlist: Playlist) {
         val liked = playerState.value.liked
-        val tracks = SampleData.playlistTracks(playlist.id, liked)
+        val allTracks = _tracks.value\n        val tracks = if (playlist.trackIds == null) allTracks.filter { it.id in liked }\n            else playlist.trackIds.mapNotNull { allTracks.getOrNull(it) }
         if (tracks.isEmpty()) {
             showToast(if (isEn()) "You haven't liked any songs yet" else "هنوز آهنگی لایک نکرده‌ای")
             return
@@ -169,7 +173,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun searchResults(): List<Track> {
         val q = _ui.value.searchQuery.trim().lowercase()
         if (q.isEmpty()) return emptyList()
-        return SampleData.tracks.filter {
+        return _tracks.value.filter {
             it.titleFa.contains(q, true) || it.titleEn.contains(q, true) ||
                     it.artistFa.contains(q, true) || it.artistEn.contains(q, true)
         }
