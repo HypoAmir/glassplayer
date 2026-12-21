@@ -62,7 +62,7 @@ fun MiniPlayer(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                CoverArt(track.hue1, track.hue2, 48.dp, rounded = 12.dp)
+                CoverArt(track.hue1, track.hue2, 48.dp, rounded = 12.dp, artworkUri = track.artworkUri)
                 Column(Modifier.weight(1f)) {
                     Text(
                         track.title(isEn),
