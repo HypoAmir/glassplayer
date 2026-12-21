@@ -134,11 +134,19 @@ half4 main(float2 fragCoord) {
     g = gl2 > 0.0001 ? (g / gl2) : float2(0.0);
     g *= cv;
 
-    float sl = pow(1.0 - ed, 1.2) * (1.0 - smoothstep(0.65, 1.0, ed)) * 0.94;
+    float interiorFade = 1.0 - smoothstep(0.65, 1.0, ed);
+    float sl;
+    if (tp < 0.5) {
+        sl = pow(1.0 - ed, 1.35) * interiorFade * 0.90;
+    } else if (isD > 0.5) {
+        sl = pow(1.0 - ed, 1.12) * interiorFade * 0.94;
+    } else {
+        sl = (1.0 - smoothstep(0.0, 0.85, ed)) * interiorFade * 0.96;
+    }
     float3 N = normalize(float3(g * sl, sqrt(max(0.08, 1.0 - sl * sl))));
     float3 V = float3(0.0, 0.0, 1.0);
 
-    bu -= (v - 0.5) * r.zw * (clamp((zoom - 1.0) * 0.24, 0.0, 0.16) * (1.0 - ed * 0.35));
+    bu -= (v - 0.5) * r.zw * (clamp((zoom - 1.0) * 0.24, 0.0, 0.16) * (1.0 - ed * 0.38));
 
     half3 col;
     float dp = dsp * 0.055;
@@ -163,16 +171,48 @@ half4 main(float2 fragCoord) {
     if (op > 0.001) col = col * half3(exp(-(1.0 - tint) * op * 2.8)) + half3(tint) * (op * 0.22);
     if (va > 0.001) col = mix(col, mix(half3(0.04, 0.04, 0.06), half3(tint), 0.12), va);
 
-    float3 L = normalize(ld);
-    float3 H = normalize(L + V);
+    float3 L1 = normalize(ld);
+    float3 H1 = normalize(L1 + V);
+    float3 L2 = normalize(float3(-L1.x, -L1.y, L1.z * 0.75));
+    float3 H2 = normalize(L2 + V);
+
     float es = max(spc, mr * 0.55);
     float ef = max(fres, mr);
-    float rm = smoothstep(0.09, 0.0, abs(ed - 0.045));
-    col += half3(pow(max(dot(N, H), 0.0), 64.0) * 1.05 * es);
-    col += half3(pow(1.0 - max(dot(N, V), 0.0), 3.0) * ef * 0.52);
-    col += half3(rm * max(eb, mr) * 0.5);
-    col += half3(pow(max(dot(N, normalize(float3(-L.xy, 0.45))), 0.0), 6.0)
-        * (1.0 - ed) * 0.28 * cst * (isD > 0.5 ? 1.0 : 0.4));
+    float specPow = tp > 1.5 ? 110.0 : (isD > 0.5 ? 64.0 : 84.0);
+    float spec1 = pow(max(dot(N, H1), 0.0), specPow) * 1.05 * es;
+    float spec2 = pow(max(dot(N, H2), 0.0), 34.0) * 0.30 * es;
+    float nDotV = max(dot(N, V), 0.0);
+    float fresnel = pow(1.0 - nDotV, 3.0) * ef;
+    float rimHairline = smoothstep(0.09, 0.0, abs(ed - 0.045));
+    float lightBias = clamp(dot(N.xy, normalize(L1.xy)) * 0.5 + 0.55, 0.22, 1.15);
+    float borderGlow = max(eb, mr);
+
+    if (lightM > 0.5) {
+        float edgeShade = (1.0 - smoothstep(0.0, 0.24, ed)) * 0.075;
+        col -= half3(edgeShade);
+    }
+
+    if (tp < 0.5) {
+        col += half3(0.98, 0.99, 1.0) * fresnel * 0.55;
+        col += half3(1.0) * (spec1 + spec2);
+        col += half3(lightM > 0.5 ? 0.15 : 1.0) * rimHairline * lightBias * borderGlow * 0.48;
+    } else if (isD > 0.5) {
+        float outerMeniscus = smoothstep(0.08, 0.0, abs(ed - 0.06));
+        float innerMeniscus = smoothstep(0.11, 0.0, abs(ed - 0.26));
+        col += half3(outerMeniscus * 0.44 + innerMeniscus * 0.24) * ef;
+        col += half3(0.96, 0.97, 1.0) * fresnel * 0.50;
+        col += half3(spec1 * 1.20 + spec2 * 0.50);
+        col += half3(lightM > 0.5 ? 0.16 : 1.0) * rimHairline * lightBias * borderGlow * 0.55;
+        float causticArc = pow(max(dot(N, normalize(float3(-L1.xy, 0.45))), 0.0), 6.0) * (1.0 - ed);
+        col += half3(mix(float3(1.0), tint, 0.25)) * causticArc * 0.28 * cst;
+    } else {
+        float chamferRidge = smoothstep(0.09, 0.0, abs(ed - 0.78));
+        float outerBevel = smoothstep(0.08, 0.0, abs(ed - 0.06));
+        col += half3(mix(float3(1.0), tint, 0.35)) * (0.24 + 0.18 * 0.0) * es;
+        col += half3(mix(tint, float3(1.0), 0.55)) * fresnel * 0.60;
+        col += half3(chamferRidge * 0.28 + outerBevel * 0.34) * borderGlow;
+        col += half3(1.0, 0.96, 0.97) * (spec1 * 1.12 + spec2 * 0.44);
+    }
 
     col += half3(lightM > 0.5 ? -0.04 : 0.055);
     return half4(clamp(col, 0.0, 1.0) * al, al);
