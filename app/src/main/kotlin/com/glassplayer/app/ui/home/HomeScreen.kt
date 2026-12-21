@@ -161,8 +161,7 @@ fun HomeScreen(
                 Modifier.horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                recentIds.forEachIndexed { i, id ->
-                    val t = SampleData.tracks[id]
+                recentTracks.forEachIndexed { i, t ->
                     PlaylistCard(
                         modifier = Modifier.staggerIn(i + 4),
                         name = t.title(isEn),
