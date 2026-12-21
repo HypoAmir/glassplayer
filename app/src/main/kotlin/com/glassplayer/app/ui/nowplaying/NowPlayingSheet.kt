@@ -170,12 +170,12 @@ fun NowPlayingSheet(
                         },
                         label = "artSwap"
                     ) { id ->
-                        val t = SampleData.tracks.getOrNull(id) ?: track
                         CoverArt(
-                            hue1 = t.hue1,
-                            hue2 = t.hue2,
+                            hue1 = track.hue1,
+                            hue2 = track.hue2,
                             size = 280.dp,
                             rounded = 22.dp,
+                            artworkUri = track.artworkUri,
                             modifier = Modifier.graphicsLayer {
                                 scaleX = breathe
                                 scaleY = breathe
@@ -221,7 +221,7 @@ fun NowPlayingSheet(
                 },
                 label = "titleSwap"
             ) { id ->
-                val tr = SampleData.tracks.getOrNull(id) ?: track
+                val tr = track
                 Column(Modifier.fillMaxWidth()) {
                     Text(
                         tr.title(isEn),
