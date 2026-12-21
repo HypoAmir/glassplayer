@@ -72,7 +72,7 @@ import com.glassplayer.app.ui.settings.SettingsScreen
 @Composable
 fun GlassPlayerApp(vm: AppViewModel = viewModel()) {
     val ui by vm.ui.collectAsState()
-    val player by vm.playerState.collectAsState()
+    val player by vm.playerState.collectAsState()\n    val tracks by vm.tracks.collectAsState()
     val isEn = ui.language == AppLanguage.EN
     val backdrop = rememberBackdropStore()
 
