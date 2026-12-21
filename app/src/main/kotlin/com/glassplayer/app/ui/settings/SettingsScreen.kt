@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -50,6 +51,16 @@ fun SettingsScreen(
     modifier: Modifier = Modifier
 ) {
     val hues = listOf(265f, 200f, 330f, 25f, 150f)
+    val glassPresets = listOf(
+        "Obsidian" to GlassOptics(2.40f, 40f, 1.00f, 1.00f, 0.11f, 1.50f, 1.24f, 0.00f, 0.00f, 0.02f, 0.24f, 0.45f, 0.35f, 275f, 10f),
+        "iOS Bubble" to GlassOptics(1.72f, 32f, 0.72f, 0.92f, 0.08f, 1.15f, 1.32f, 0.04f, 0.36f, 0.42f, 0.30f, 0.70f, 0.35f, 300f, 38f),
+        "Crystal" to GlassOptics(1.54f, 34f, 0.65f, 0.88f, 0.04f, 1.25f, 1.20f, 0.05f, 0.55f, 0.48f, 0.35f, 0.35f, 0.35f, 315f, 42f),
+        "Hydro" to GlassOptics(1.33f, 42f, 0.55f, 1.00f, 0.02f, 1.40f, 1.36f, 0.06f, 0.48f, 0.38f, 0.35f, 0.85f, 0.35f, 295f, 45f),
+        "Burgundy" to GlassOptics(1.92f, 36f, 0.85f, 0.95f, 0.14f, 1.30f, 1.22f, 0.42f, 0.28f, 0.32f, 0.40f, 0.50f, 0.35f, 285f, 24f),
+        "Frosted" to GlassOptics(1.48f, 28f, 0.32f, 0.72f, 0.62f, 0.50f, 1.12f, 0.18f, 0.18f, 0.24f, 0.25f, 0.25f, 0.35f, 310f, 40f),
+        "Daylight" to GlassOptics(1.65f, 32f, 0.68f, 0.90f, 0.10f, 0.95f, 1.28f, 0.10f, 0.44f, 0.38f, 0.30f, 0.55f, 0.35f, 305f, 44f),
+        "Eco" to GlassOptics(1.50f, 24f, 0.00f, 0.85f, 0.00f, 0.60f, 1.18f, 0.04f, 0.16f, 0.20f, 0.20f, 0.30f, 0.35f, 285f, 28f)
+    )
 
     Column(
         modifier = modifier
@@ -138,6 +149,26 @@ fun SettingsScreen(
                                 )
                         )
                     }
+                }
+            }
+
+            // Reference material presets.
+            Text(
+                if (language == AppLanguage.EN) "Glass presets" else "پیش‌تنظیم‌های شیشه",
+                color = LocalDim.current,
+                fontSize = 14.sp
+            )
+            Row(
+                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                glassPresets.forEach { (name, preset) ->
+                    Chip(
+                        text = name,
+                        selected = optics == preset,
+                        optics = optics,
+                        isDark = isDark
+                    ) { onOptics(preset) }
                 }
             }
 
