@@ -208,7 +208,6 @@ half4 main(float2 fragCoord) {
     } else {
         float chamferRidge = smoothstep(0.09, 0.0, abs(ed - 0.78));
         float outerBevel = smoothstep(0.08, 0.0, abs(ed - 0.06));
-        col += half3(mix(float3(1.0), tint, 0.35)) * (0.24 + 0.18 * 0.0) * es;
         col += half3(mix(tint, float3(1.0), 0.55)) * fresnel * 0.60;
         col += half3(chamferRidge * 0.28 + outerBevel * 0.34) * borderGlow;
         col += half3(1.0, 0.96, 0.97) * (spec1 * 1.12 + spec2 * 0.44);
