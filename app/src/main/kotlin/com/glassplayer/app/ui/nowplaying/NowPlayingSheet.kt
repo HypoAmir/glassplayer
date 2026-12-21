@@ -6,7 +6,6 @@ import com.glassplayer.app.ui.theme.LocalRail
 import com.glassplayer.app.ui.theme.LocalTx
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
@@ -153,7 +152,7 @@ fun NowPlayingSheet(
                     targetValue = 7f,
                     animationSpec = infiniteRepeatable(
                         tween(2800, easing = FastOutSlowInEasing),
-                        RepeatMode.Reverse
+                        androidx.compose.animation.core.RepeatMode.Reverse
                     ),
                     label = "floatY"
                 )

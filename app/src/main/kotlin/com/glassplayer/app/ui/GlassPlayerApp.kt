@@ -6,6 +6,7 @@ import com.glassplayer.app.ui.theme.LocalRail
 import com.glassplayer.app.ui.theme.LocalTx
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
@@ -341,7 +342,7 @@ fun GlassPlayerApp(vm: AppViewModel = viewModel()) {
     } // CompositionLocalProvider
 }
 
-private fun screenTransition(a: Int, b: Int, rtl: Boolean): ContentTransform {
+private fun AnimatedContentTransitionScope<Int>.screenTransition(a: Int, b: Int, rtl: Boolean): ContentTransform {
     return when {
         b >= 100 && a < 100 ->
             (fadeIn(tween(300, 80)) +
