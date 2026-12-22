@@ -4,6 +4,6 @@
     </shape></item>
     <item android:top="1.5dp" android:left="1.5dp" android:right="1.5dp" android:bottom="1.5dp">
         <shape><corners android:radius="31dp" />
-            <gradient android:angle="270" android:startColor="#80505A70" android:endColor="#99202638" />
-        </shape></item>
+        <gradient android:angle="270" android:startColor="#80505A70" android:endColor="#99202638" />
+    </shape></item>
 </layer-list>

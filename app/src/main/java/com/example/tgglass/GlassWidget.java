@@ -1,4 +1,5 @@
 package com.example.tgglass;
+
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
@@ -12,9 +13,13 @@ import android.media.session.MediaController;
 import android.media.session.PlaybackState;
 import android.view.KeyEvent;
 import android.widget.RemoteViews;
+
 public class GlassWidget extends AppWidgetProvider {
-    @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) { refresh(c); }
-    @Override public void onReceive(Context c, Intent i) {
+    @Override
+    public void onUpdate(Context c, AppWidgetManager m, int[] ids) { refresh(c); }
+
+    @Override
+    public void onReceive(Context c, Intent i) {
         super.onReceive(c, i);
         int key = i.getIntExtra("key", 0);
         if (key == 0) return;
@@ -33,14 +38,18 @@ public class GlassWidget extends AppWidgetProvider {
             mc.getTransportControls().play();
         }
     }
+
     static boolean playing(MediaController mc) {
         PlaybackState s = mc.getPlaybackState();
         return s != null && s.getState() == PlaybackState.STATE_PLAYING;
     }
+
     static PendingIntent press(Context c, int key) {
         Intent i = new Intent(c, GlassWidget.class).setAction("press" + key).putExtra("key", key);
-        return PendingIntent.getBroadcast(c, key, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        return PendingIntent.getBroadcast(c, key, i,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
+
     static void refresh(Context c) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget);
         v.setOnClickPendingIntent(R.id.prev, press(c, KeyEvent.KEYCODE_MEDIA_PREVIOUS));
@@ -55,7 +64,8 @@ public class GlassWidget extends AppWidgetProvider {
                 Bitmap art = d.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
                 if (art != null) v.setImageViewBitmap(R.id.art, Bitmap.createScaledBitmap(art, 192, 192, true));
             }
-            v.setImageViewResource(R.id.play, playing(mc) ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play);
+            v.setImageViewResource(R.id.play,
+                    playing(mc) ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play);
         }
         AppWidgetManager.getInstance(c).updateAppWidget(new ComponentName(c, GlassWidget.class), v);
     }
